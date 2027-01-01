@@ -11,6 +11,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -33,7 +35,10 @@ import java.util.Set;
  * （左下が master）。長方形にならないとき（L 字など）は、各ブロックが 1×1 の画面になる。
  * 構成するブロックが 1 つでも壊れると、その画面のセッションは捨てられ、残りのブロックは初期化される（何も映さない）。
  * ブロックを置いただけでは何も映らない。{@link #draw(Level, BlockPos...)} の命令を出すと、つながったブロックが画面になる。
- * 向き・サイズ・master は NBT とブロック更新パケットで同期される。</p>
+ * 向き・サイズ・画面の中の場所は NBT とブロック更新パケットで同期される。</p>
+ *
+ * <p>{@code /clone} や構造物でコピーした画面は、元とは別の画面になり、保存した値も別に持つ（{@link #setCustomSessionId} で ID を決めた画面だけは、
+ * 元と同じページを映す）。画面の一部だけをコピーしたときは、コピーしたブロックがそれぞれ 1×1 の画面になる。</p>
  *
  * <p>使う側が書くのは、{@code BlockEntityType} の登録と、必要なら {@link #getSessionId()} /
  * {@link #onScreenFormed(int, int)} の上書きだけ。表示（{@code BlockSurfaceRenderer}）と入力
@@ -64,6 +69,8 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     /** {@link #savedState} のテンプレート（null なら分からない。この欄の無い版で保存したもの）。 */
     private String savedTemplate;
     private UIState liveState;
+    /** 動いているワールドへ読み込まれた後（コピー・構造物・データつきのアイテム）、画面がそろっているかをまだ確かめていない。 */
+    private boolean unchecked;
 
     public EnderScreenBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -227,7 +234,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
      * 画面の形が決まったとき（置いた・壊した・隣が変わった後）に、master だけに呼ばれる。
      * セッションを読み込む、または大きさを合わせ直す場所。幅・高さはブロック数。
      *
-     * <p>サーバーを起動し直した後は、画面のチャンクが初めてプレイヤーに送られるときにも呼ばれる（セッションがまだ無ければ）。
+     * <p>サーバーを起動し直した後は、画面のチャンクが初めてプレイヤーに送られるときにも呼ばれる（セッションがまだ無ければ）。画面をコピーした後も同じ。
      * 何度呼ばれてもよいように、ブロックの保存した値からページを作る。</p>
      */
     protected void onScreenFormed(int width, int height) {
@@ -274,11 +281,47 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
      */
     void onScreenBlockBreaking() {
         if (level == null || level.isClientSide) return;
-        if (!getScreenMasterPos().equals(worldPosition) && level.getBlockEntity(getScreenMasterPos()) instanceof EnderScreenBlockEntity master) master.discardSession();
-        else discardSession();
+        for (EnderScreenBlockEntity part : discardScreen()) if (part != this) part.reset();
+    }
+
+    /** この画面のセッションを捨て、画面を作っていたブロックを返す。描いていないブロックも、ID を替える前などに作ったページを残さない。 */
+    private List<EnderScreenBlockEntity> discardScreen() {
+        List<EnderScreenBlockEntity> parts = parts();
+        for (EnderScreenBlockEntity part : parts) if (part.isMaster() || !part.drawn) part.discardSession();
+        return parts;
+    }
+
+    /** この画面を作っているブロック（自分も）。データの上だけで同じ場所を指す、ほかの画面のブロックは入れない。 */
+    private List<EnderScreenBlockEntity> parts() {
+        List<EnderScreenBlockEntity> out = new ArrayList<>();
         for (BlockPos pos : screenBlocks()) {
-            if (!pos.equals(worldPosition) && level.getBlockEntity(pos) instanceof EnderScreenBlockEntity member) member.reset();
+            if (pos.equals(worldPosition)) out.add(this); // 26 では、壊れるときにはもうワールドから引けない
+            else if (level.getBlockEntity(pos) instanceof EnderScreenBlockEntity be && isSameScreen(be)) out.add(be);
         }
+        return out;
+    }
+
+    private boolean isSameScreen(EnderScreenBlockEntity other) {
+        return drawn && other.drawn && other.getType() == getType() && other.facing == facing && other.width == width && other.height == height
+                && other.getScreenMasterPos().equals(getScreenMasterPos());
+    }
+
+    /**
+     * 動いているワールドへ、ほかの画面のデータが読み込まれた（コピー・構造物・データつきのアイテム）。全部のブロックが置かれてから確かめるので、この tick の
+     * 後に回す。そろっていれば、チャンクを読み込んだときと同じに映す。欠けていれば、あるブロックをそれぞれ 1×1 の画面にする。
+     */
+    private void checkLater() {
+        MinecraftServer server = level.getServer();
+        if (unchecked || server == null) return;
+        unchecked = true;
+        server.tell(new TickTask(server.getTickCount(), () -> {
+            if (!unchecked || isRemoved()) return;
+            List<EnderScreenBlockEntity> parts = parts();
+            for (EnderScreenBlockEntity part : parts) part.unchecked = false; // 1 枚の画面は 1 度だけ確かめる
+            if (!drawn) return;
+            if (parts.size() == width * height) EnderFrameAPI.get().surfaceLoaded(parts.get(0)); // 初めは左下
+            else for (EnderScreenBlockEntity part : parts) part.apply(part.worldPosition, 1, 1);
+        }));
     }
 
     /**
@@ -365,16 +408,17 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         height = 1;
         savedState = null;
         liveState = null;
+        unchecked = false;
         markChangedAndSync();
     }
 
-    /** 画面のセッションを捨てる（状態の値も、見ていたプレイヤーのセッションも）。再び描くときは最初から作り直す。 */
+    /** 画面のセッションを捨てる（状態の値も、見ていたプレイヤーのセッションも）。再び描くときは最初から作り直す。ほかの画面も映しているページは閉じない。 */
     private void discardSession() {
         savedState = null;
         liveState = null;
         if (level == null || level.isClientSide) return;
         UIState page = getTemplateId() == null ? EnderFrameAPI.get().findState(getSessionId()) : null;
-        if (page != null) page.close();
+        if (page != null && !EnderFrameAPI.get().isShownElsewhere(this)) page.close();
         EnderFrameAPI.get().discardSurface(this);
     }
 
@@ -384,6 +428,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         masterPos = master;
         width = w;
         height = h;
+        unchecked = false;
         markChangedAndSync();
         if (wasMaster && !isMaster()) refreshSurface();
         if (isMaster()) {
@@ -404,21 +449,13 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
      */
     public void clearScreen() {
         if (level == null || level.isClientSide) return;
-        BlockPos master = getScreenMasterPos();
-        List<BlockPos> blocks = (level.getBlockEntity(master) instanceof EnderScreenBlockEntity masterBe)
-                ? masterBe.screenBlocks()
-                : screenBlocks();
-        if (level.getBlockEntity(master) instanceof EnderScreenBlockEntity masterBe) masterBe.discardSession();
-        else discardSession();
-        for (BlockPos pos : blocks) {
-            if (level.getBlockEntity(pos) instanceof EnderScreenBlockEntity member) {
-                member.customSessionId = null;
-                member.customTemplateId = null;
-                member.datapackUiId = null;
-                member.uiWidth = 0;
-                member.uiHeight = 0;
-                member.reset();
-            }
+        for (EnderScreenBlockEntity part : discardScreen()) {
+            part.customSessionId = null;
+            part.customTemplateId = null;
+            part.datapackUiId = null;
+            part.uiWidth = 0;
+            part.uiHeight = 0;
+            part.reset();
         }
     }
 
@@ -430,9 +467,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putString("Facing", facing.getName());
-        tag.putLong("Master", getScreenMasterPos().asLong());
-        tag.putInt("W", width);
-        tag.putInt("H", height);
+        ScreenPart.at(worldPosition, getScreenMasterPos(), facing, width, height).save(tag);
         tag.putBoolean("Drawn", drawn);
         if (customSessionId != null && !customSessionId.isEmpty()) tag.putString("CustomSession", customSessionId);
         if (customTemplateId != null && !customTemplateId.isEmpty()) tag.putString("CustomTemplate", customTemplateId);
@@ -458,10 +493,11 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         super.loadAdditional(tag, registries);
         Direction d = Direction.byName(tag.getString("Facing"));
         facing = d != null && !d.getAxis().isVertical() ? d : Direction.NORTH;
-        masterPos = tag.contains("Master") ? BlockPos.of(tag.getLong("Master")) : null;
-        width = Math.max(1, tag.getInt("W"));
-        height = Math.max(1, tag.getInt("H"));
         drawn = tag.getBoolean("Drawn");
+        ScreenPart part = drawn ? ScreenPart.load(tag, worldPosition, facing) : ScreenPart.ALONE;
+        masterPos = part.master(worldPosition, facing);
+        width = part.width();
+        height = part.height();
         customSessionId = tag.contains("CustomSession") ? tag.getString("CustomSession") : null;
         customTemplateId = tag.contains("CustomTemplate") ? tag.getString("CustomTemplate") : null;
         datapackUiId = tag.contains("DatapackUi") ? tag.getString("DatapackUi") : null;
@@ -469,6 +505,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         uiHeight = tag.getInt("UiH");
         savedState = tag.contains("State", 10) ? tag.getCompound("State") : null;
         savedTemplate = tag.contains("StateTemplate") ? tag.getString("StateTemplate") : null;
+        if (level != null && !level.isClientSide) checkLater();
     }
 
     @Override

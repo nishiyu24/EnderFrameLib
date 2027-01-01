@@ -54,6 +54,14 @@ public final class PlacedScreens {
         return BY_SESSION.containsKey(sessionId);
     }
 
+    /** {@code be} の画面が映しているページを、ほかの場所の画面も映しているか（読み込まれていない所の画面も数える）。 */
+    public static boolean isShownElsewhere(BlockEntity be) {
+        if (!(be instanceof WebScreenBlockEntity screen) || !(be.getLevel() instanceof ServerLevel level)) return false;
+        GlobalPos at = GlobalPos.of(level.dimension(), be.getBlockPos());
+        String sessionId = screen.getSessionId();
+        return BY_SESSION.getOrDefault(sessionId, Set.of()).stream().anyMatch(p -> !p.equals(at) && !isStale(level.getServer(), p, sessionId));
+    }
+
     /** {@code sessionId} を映している画面のうち、{@code player} から {@code range} 以内で最も近いもの（master）。無ければ null。 */
     @Nullable
     public static BlockEntity nearest(ServerPlayer player, String sessionId, double range) {

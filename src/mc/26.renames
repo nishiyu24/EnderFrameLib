@@ -81,6 +81,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~ \.getWindow\(\)\.getWindow\(\) => .getWindow().handle()
 ~ \.getToasts\(\) => .getToastManager()
 ~ \bmc\.tell\( => mc.schedule(
+~ \bserver\.tell\( => server.schedule(
 ~ \b(camera|getMainCamera\(\))\.getPosition\(\) => $1.position()
 ~ \bVector3f (look|up|left) = camera\.get(?:Look|Up|Left)Vector\(\) => org.joml.Vector3fc $1 = camera.$1Vector()
 ~ \bcamera\.getLookVector\(\) => camera.forwardVector()
@@ -133,6 +134,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~[gametest/] \bhelper\.getBlockEntity\(([^(),]+)\) => helper.getBlockEntity($1, net.minecraft.world.level.block.entity.BlockEntity.class)
 ~[gametest/] \btype\.create\(helper\.getLevel\(\)\) => type.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND)
 ~[gametest/] \bplayer\.changeDimension\( => player.teleport(
+~[gametest/] \btemplate\.fillFromWorld\((.+), null\); => template.fillFromWorld($1, java.util.List.of());
 ~[gametest/] \bIngredient\.of\((ItemTags\.\w+)\) => Ingredient.of(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOrThrow($1))
 ~[gametest/] \.(op|deop)\(player\.getGameProfile\(\)\) => .$1(player.nameAndId())
 ~[gametest/] \.withPermission\((\d)\) => .withPermission(com.nishiyu.enderframelib.mc.Mc.permissions($1))

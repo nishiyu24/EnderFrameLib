@@ -216,3 +216,5 @@ EF14-2 | HologramRegistryTest#whoIsElsewhereIsToldToTakeTheOldOneAway | 同じ I
 EF15-2 | PageFilesTest#aNameThatWaitsForAValueIsNotMissing | CSS の名前を値で決めるページ（`<link href="enderframelib:{{theme}}.css">`）で、値が入る前の名前のまま「ファイルが無い」というエラーが残った
 EF15-1 | ScreenControlsTest#escapeWaitsForABusyPage | ページの処理が動いている間に Esc を押すと、開いているメニューや色の窓の代わりに、画面が閉じた
 EF1-15 | UiAccessTest#knowingTheIdIsNotEnough, UiAccessTest#aRestoredPageIsCheckedToo, UiAccessTest#aHologramShowsItsPageToItsDimension | ワールドの画面に映っていないページは、ID を知っているだけの人が見て、操作もできた（`mymod:money/<UUID>` のような ID は当てられる）。片付けたページの操作は、確かめずに提供元へ届いた。サーバーが見せた人だけにし、だれでも開けるページは setPublic で公開と書く
+EF2-21 | CopiedScreenGameTest#aClonedScreenIsAScreenOfItsOwn, CopiedScreenGameTest#aScreenInAStructureIsAScreenOfItsOwn, CopiedScreenGameTest#aPageShownByTwoScreensStaysUntilBothAreGone, CopiedScreenGameTest#aCopyMadeBeforeThisVersionStandsAlone, ScreenPartTest#theFormBeforeThisVersionIsRead | 画面のブロックは左下の場所をワールドの座標で保存したので、/clone と構造物のコピーが元の画面の一部のつもりになり、何も映さず、壊すと元の画面と保存した値が消えた。画面の中の場所で保存し、触る前に、相手も同じ画面だと言っているかを確かめる
+EF2-21 | SavedDisplaysTest#recordsThisVersionCannotReadStayInTheSave | 保存したページとホログラムのうち、読めない記録（新しい版が書いたものなど）は、次に保存したときに消えた

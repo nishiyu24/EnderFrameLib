@@ -141,6 +141,11 @@ returns <code>null</code> and nothing opens. To draw on the screen or to handle 
 into a screen. When any block of a multiblock screen is broken, the whole screen is discarded (its session is dropped,
 the state's values are forgotten, viewers drop their session) and the remaining blocks go back to showing nothing until
 <code>draw</code> is called again.</p>
+<p>A screen that is copied together with its data (<code>/clone</code>, a structure, an item with the data of the block) is shown right away as a
+screen of its own. It starts with the saved values of the original, and from then on neither changes the other. When only a part of a screen is
+copied, each copied block becomes a screen of one block. Screens with an id from <code>setCustomSessionId</code> are the exception: the copy
+shows the same page, which is closed when the last screen with it is gone. A structure that is placed turned or mirrored does not turn its
+screens yet: every block then is a screen of its own, in the old direction.</p>
 <p>Players who track the chunk see the screen; there is no &quot;open&quot; call. <code>state.set(...)</code> sends only the changed keys, and a
 click on the surface reaches <code>onAction</code> like it does in a screen. The layout resolution is <code>getPixelsPerBlock()</code> (64) times
 the screen size in blocks. On an in-world surface, both the attack (left) and use (right) buttons produce <code>click</code>, whatever

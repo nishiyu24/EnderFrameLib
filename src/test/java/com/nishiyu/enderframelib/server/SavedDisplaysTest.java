@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.server.HologramRegistry.ServerHologram;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -28,7 +29,7 @@ class SavedDisplaysTest {
     }
 
     @Test
-    @DisplayName("コマンドで出したページとホログラムは、ワールドの保存を往復する。読めない記録は捨てる")
+    @DisplayName("コマンドで出したページとホログラムは、ワールドの保存を往復する。読めない記録は使わない")
     void displaysSurviveSaving() {
         SavedDisplays saved = new SavedDisplays();
         ResourceLocation ui = ResourceLocation.parse("mymod:board");
@@ -54,6 +55,41 @@ class SavedDisplaysTest {
         assertTrue(read.isDirty());
         SavedDisplays empty = SavedDisplays.read(read.save(new CompoundTag(), null), null);
         assertNull(empty.page("holo_h"));
+    }
+
+    /** 新しい版が書いた記録のように、この版で読めないものも、保存し直して失わない。全部消すときは、一緒に消す（EF2-21）。 */
+    @Test
+    void recordsThisVersionCannotReadStayInTheSave() {
+        CompoundTag page = new CompoundTag(), hologram = new CompoundTag(), tag = new SavedDisplays().save(new CompoundTag(), null);
+        page.putString("Source", "a later way to say where the page comes from");
+        hologram.putString("HologramId", "h");
+        hologram.putString("Anchor", "a later way to say where it is");
+        assertEquals(1, tag.getInt("Format"));
+        tag.putInt("Format", 99);
+        tag.put("Pages", listOf(page));
+        tag.put("Holograms", listOf(hologram));
+
+        SavedDisplays read = SavedDisplays.read(tag, null);
+        read.registerHolograms();
+        assertEquals(0, HologramRegistry.count());
+        read.putPage("holo_h", new SavedDisplays.Page(ResourceLocation.parse("mymod:board"), 320, 200));
+        CompoundTag again = read.save(new CompoundTag(), null);
+        assertEquals(2, again.getList("Pages", Tag.TAG_COMPOUND).size());
+        assertTrue(again.getList("Pages", Tag.TAG_COMPOUND).contains(page));
+        assertEquals(listOf(hologram), again.getList("Holograms", Tag.TAG_COMPOUND));
+
+        SavedDisplays cleared = SavedDisplays.read(again, null);
+        cleared.removeAllPages();
+        cleared.removeAllHolograms();
+        assertTrue(cleared.isDirty());
+        CompoundTag empty = cleared.save(new CompoundTag(), null);
+        assertEquals(0, empty.getList("Pages", Tag.TAG_COMPOUND).size() + empty.getList("Holograms", Tag.TAG_COMPOUND).size());
+    }
+
+    private static ListTag listOf(CompoundTag tag) {
+        ListTag list = new ListTag();
+        list.add(tag);
+        return list;
     }
 
     /** 傾きと相手を持つ前に保存したワールドも読める。置き場所も相手も無い記録は捨てる（EF14-2）。 */

@@ -46,13 +46,16 @@ final class SurfaceViewers {
     static void onChunkSent(ServerPlayer player, LevelChunk chunk) {
         for (BlockEntity be : chunk.getBlockEntities().values()) {
             PlacedScreens.refresh(be);
-            if (!be.isRemoved() && be instanceof EnderScreenBlockEntity screenBe
-                    && screenBe.isMaster() && screenBe.isActive() && screenBe.getTemplateId() == null) {
-                if (screenBe.getDatapackUiId() != null) BlockScreens.ensurePage(screenBe);
-                else if (UIStateManager.find(screenBe.getSessionId()) == null) screenBe.formScreenAgain();
-            }
+            makePage(be);
             showTo(player, be);
         }
+    }
+
+    /** ページを映す画面に、そのページが（まだ、またはもう）無ければ作る。 */
+    static void makePage(BlockEntity be) {
+        if (be.isRemoved() || !(be instanceof EnderScreenBlockEntity screen) || !screen.isMaster() || !screen.isActive() || screen.getTemplateId() != null) return;
+        if (screen.getDatapackUiId() != null) BlockScreens.ensurePage(screen);
+        else if (UIStateManager.find(screen.getSessionId()) == null) screen.formScreenAgain();
     }
 
     /** プレイヤーがチャンクの追跡をやめた。中の面のセッションを捨てさせる。 */

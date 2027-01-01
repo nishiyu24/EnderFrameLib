@@ -201,6 +201,14 @@ public interface EnderFrameAPI {
      */
     void refreshSurface(@NotNull BlockEntity be);
 
+    /** A screen was put into a running world together with its data (a copy, a structure): makes its page if there is none, and shows it. */
+    @ApiStatus.Internal
+    void surfaceLoaded(@NotNull BlockEntity be);
+
+    /** Whether a screen at another place shows the same page as this one, so that the page has to stay when this one goes. */
+    @ApiStatus.Internal
+    boolean isShownElsewhere(@NotNull BlockEntity be);
+
     // ------------------------------------------------------------------ pubsub
 
     /**

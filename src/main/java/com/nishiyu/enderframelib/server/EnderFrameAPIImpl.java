@@ -136,6 +136,17 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
     }
 
     @Override
+    public void surfaceLoaded(@NotNull BlockEntity be) {
+        SurfaceViewers.makePage(be);
+        SurfaceViewers.show(be);
+    }
+
+    @Override
+    public boolean isShownElsewhere(@NotNull BlockEntity be) {
+        return PlacedScreens.isShownElsewhere(be);
+    }
+
+    @Override
     public void publish(String channel, Map<String, Object> data) {
         if (channel == null || data == null) return;
         ServerPubSubManager.publish(channel, data);
