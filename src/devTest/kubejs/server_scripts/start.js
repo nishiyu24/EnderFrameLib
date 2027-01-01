@@ -19,6 +19,7 @@ const mistakes = {
   page: player => EnderFrame.open(player, 'kubetest shop'),
   option: player => EnderFrame.open(player, { page: 'kubetest:shop', widht: 200 }),
   value: player => EnderFrame.open(player, '<p>x</p>').set('f', () => 1),
+  seconds: player => EnderFrame.notice(player, '<p>x</p>', 0),
   unknown: player => EnderFrame.open(player, 'kubetest:shpo').close(),
   noblock: player => EnderFrame.placeScreen(player.block, 'south', 1, 1, 'kubetest:board'),
   nosuchblock: player => EnderFrame.placeScreen('kubetest:scren', player.block, 'south', 1, 1, 'kubetest:board'),
@@ -31,7 +32,7 @@ EnderFrameEvents.action('kubetest:mistakes', event => mistakes[event.value](even
 
 ServerEvents.commandRegistry(event => {
   const { commands: Commands } = event
-  const tasks = { shop: openShop, hud: showHuds, nohud: hideMana, box: openBox, recipe: openRecipe, world: showWorld, noworld: hideWorld }
+  const tasks = { shop: openShop, hud: showHuds, nohud: hideMana, notice: showNotice, box: openBox, recipe: openRecipe, world: showWorld, noworld: hideWorld }
   const root = Commands.literal('kubetest')
   Object.keys(tasks).forEach(name => root.then(Commands.literal(name).executes(ctx => {
     tasks[name](ctx.source.playerOrException)

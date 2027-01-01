@@ -160,9 +160,16 @@ EnderFrameAPI.get().clearHud(player);
 String id = &quot;mymod:quests/&quot; + player.getStringUUID();
 EnderFrameAPI.get().hud(player, Ui.html(questHtml).session(id));
 EnderFrameAPI.get().clearHud(player, id);
+
+// In front of the inventory and other screens, and a notice that is gone after 4 seconds
+EnderFrameAPI.get().hud(player, Ui.html(questHtml).session(id), HudOptions.front());
+EnderFrameAPI.get().hud(player, Ui.html(&quot;&lt;p&gt;Saved&lt;/p&gt;&quot;), HudOptions.notice(4));
 </code></pre>
 <p>Overlays are stacked in the order they were first shown. <code>clearHud(player)</code> removes only the overlay shown without a
 session id; <code>/ef hud clear</code> removes every overlay the server showed.</p>
+<p>An overlay is behind the open screen, like the HUD of the game, unless you give it <code>HudOptions</code>. In front it still never takes
+the mouse: clicks reach the screen below. So that no server can cover the screen of a player for good, its pages are never in
+front of the game menu, go behind a screen after 60 seconds, and the player can send them behind with a key (F9 at first).</p>
 <p>A page nobody has looked at or updated for ten minutes (a server setting) is closed: <code>isClosed()</code> returns <code>true</code>, and changes
 to the old state reach nobody. A page that must still be there when a player comes back is loaded with <code>loadFrom</code>,
 which reads the HTML again when it is needed, or kept with <code>setPinned(true)</code>:</p>

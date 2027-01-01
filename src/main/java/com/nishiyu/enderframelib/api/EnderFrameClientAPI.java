@@ -65,6 +65,14 @@ public interface EnderFrameClientAPI {
      */
     ClientSession hud(@NotNull Ui.Html ui);
 
+    /**
+     * Installs an overlay in front of the screens, or a notice that is gone after some seconds ({@link HudOptions}). A notice closes
+     * its session when the time is over. To show a page that takes the mouse over another screen, use
+     * {@link com.nishiyu.enderframelib.api.client.Surfaces} instead.
+     */
+    @ApiStatus.AvailableSince("2.0")
+    ClientSession hud(@NotNull Ui.Html ui, @NotNull HudOptions options);
+
     /** Returns the session with this id, or {@code null} when there is none. */
     @Nullable
     ClientSession find(String sessionId);

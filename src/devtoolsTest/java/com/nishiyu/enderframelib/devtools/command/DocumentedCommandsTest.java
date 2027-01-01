@@ -42,7 +42,7 @@ class DocumentedCommandsTest {
             Map.entry("channel", "mymod:stats"), Map.entry("snbt", "{kills:12}"), Map.entry("key", "hp"), Map.entry("value", "45%"), Map.entry("html", "<b>x</b>"),
             Map.entry("width", "640"), Map.entry("height", "360"), Map.entry("px_w", "640"), Map.entry("px_h", "360"), Map.entry("pos", "~ ~1 ~"),
             Map.entry("facing", "north"), Map.entry("blocks_w", "3"), Map.entry("blocks_h", "2"), Map.entry("width_blocks", "2.4"), Map.entry("height_blocks", "1.5"),
-            Map.entry("orientation", "billboard"), Map.entry("interactive", "true"), Map.entry("destroy_blocks", "true"));
+            Map.entry("orientation", "billboard"), Map.entry("seconds", "8"), Map.entry("interactive", "true"), Map.entry("destroy_blocks", "true"));
 
     private final CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
     private final CommandSourceStack admin = new CommandSourceStack(CommandSource.NULL, Vec3.ZERO, Vec2.ZERO, null, 2, "admin", Component.literal("admin"), null, null);

@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.devtools.panel;
 
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.client.gui.OwnPage;
@@ -60,7 +61,7 @@ interface TrialPage {
             });
             page.show(name, "", way.width, way.height);
             way.values.forEach(page::set);
-            if (way.hud) page.openHud();
+            if (way.hud) page.openHud(HudOptions.DEFAULT);
             else page.openScreen();
         }
 

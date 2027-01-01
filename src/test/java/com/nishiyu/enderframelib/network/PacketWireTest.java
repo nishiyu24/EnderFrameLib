@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.MinecraftTestBootstrap;
 import com.nishiyu.enderframelib.api.Hologram;
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.api.ItemText;
 import com.nishiyu.enderframelib.api.PageMenu;
 import com.nishiyu.enderframelib.config.ServerSettings;
@@ -163,6 +164,8 @@ class PacketWireTest {
         assertEquals(action, roundTrip(UiActionC2SPacket.STREAM_CODEC, action));
         assertEquals(new RequestUiC2SPacket("s"), roundTrip(RequestUiC2SPacket.STREAM_CODEC, new RequestUiC2SPacket("s")));
         assertEquals(new StopViewingC2SPacket("s", 9), roundTrip(StopViewingC2SPacket.STREAM_CODEC, new StopViewingC2SPacket("s", 9)));
+        HudOptionsS2CPacket notice = new HudOptionsS2CPacket("mymod:saved", HudOptions.notice(2.5));
+        assertEquals(notice, roundTrip(HudOptionsS2CPacket.STREAM_CODEC, notice));
         assertEquals(new ClearHudS2CPacket(""), roundTrip(ClearHudS2CPacket.STREAM_CODEC, new ClearHudS2CPacket("")));
         assertEquals(new RemoveHologramS2CPacket("h"), roundTrip(RemoveHologramS2CPacket.STREAM_CODEC, new RemoveHologramS2CPacket("h")));
         ShowRecipesS2CPacket recipes = new ShowRecipesS2CPacket("#minecraft:planks|" + "x".repeat(ItemText.MAX_LENGTH - 20));

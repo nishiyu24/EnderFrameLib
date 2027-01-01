@@ -160,9 +160,16 @@ EnderFrameAPI.get().clearHud(player);
 String id = &quot;mymod:quests/&quot; + player.getStringUUID();
 EnderFrameAPI.get().hud(player, Ui.html(questHtml).session(id));
 EnderFrameAPI.get().clearHud(player, id);
+
+// In front of the inventory and other screens, and a notice that is gone after 4 seconds
+EnderFrameAPI.get().hud(player, Ui.html(questHtml).session(id), HudOptions.front());
+EnderFrameAPI.get().hud(player, Ui.html(&quot;&lt;p&gt;Saved&lt;/p&gt;&quot;), HudOptions.notice(4));
 </code></pre>
 <p>HUD は、初めに出した順に重なります。<code>clearHud(player)</code> が消すのは、セッションの ID を付けずに出した
 HUD だけです。<code>/ef hud clear</code> は、サーバーが出した HUD を全て消します。</p>
+<p>HUD は、ゲームの HUD と同じく、開いている画面の後ろに出ます。<code>HudOptions</code> を渡すと、手前に出せます。手前に出ても
+マウスは受けず、クリックは下の画面に届きます。サーバーがプレイヤーの画面を塞ぎ続けないように、サーバーのページは、ゲームのメニューの
+手前には出ず、60 秒たつとその画面の後ろに下がります。プレイヤーは、キー（初めは F9）で後ろに下げられます。</p>
 <p>10 分のあいだ誰も見ず、何も変わらなかったページは閉じます（時間はサーバーの設定です）。<code>isClosed()</code> が <code>true</code> になり、
 古い状態を変えても誰にも届きません。プレイヤーが戻ってきたときにも要るページは、<code>loadFrom</code> で読み込みます。要るときに、
 HTML をもう一度読みます。<code>setPinned(true)</code> で残すこともできます。</p>

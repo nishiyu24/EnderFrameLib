@@ -33,6 +33,7 @@ public final class EnderFrameNetwork {
         toClient(channels, OpenUiS2CPacket.TYPE, OpenUiS2CPacket.STREAM_CODEC, OpenUiS2CPacket::handle);
         toClient(channels, OpenMenuS2CPacket.TYPE, OpenMenuS2CPacket.STREAM_CODEC, OpenMenuS2CPacket::handle);
         toClient(channels, StateDeltaS2CPacket.TYPE, StateDeltaS2CPacket.STREAM_CODEC, StateDeltaS2CPacket::handle);
+        toClient(channels, HudOptionsS2CPacket.TYPE, HudOptionsS2CPacket.STREAM_CODEC, HudOptionsS2CPacket::handle);
         toClient(channels, ClearHudS2CPacket.TYPE, ClearHudS2CPacket.STREAM_CODEC, ClearHudS2CPacket::handle);
         toClient(channels, HologramS2CPacket.TYPE, HologramS2CPacket.STREAM_CODEC, HologramS2CPacket::handle);
         toClient(channels, RemoveHologramS2CPacket.TYPE, RemoveHologramS2CPacket.STREAM_CODEC, RemoveHologramS2CPacket::handle);

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ClientWorld;
 import com.nishiyu.enderframelib.client.ServerLink;
@@ -92,7 +93,7 @@ class OwnPageTest {
     void showsAFileWithValues() {
         file("<p id=p>{{title}}: {{entries}}</p><ul><li data-for='n in notes' id=n>{{n.text}}</li></ul>");
         page.set("title", "Journal");
-        page.openHud();
+        page.openHud(HudOptions.DEFAULT);
         page.set("entries", 12);
         page.set("notes", List.of(Map.of("text", "iron")));
         assertEquals("Journal: 12", text("p"));
@@ -118,7 +119,7 @@ class OwnPageTest {
             @Override public void beforeNewFiles() { before.add(text("p")); }
         });
         file("<p id=p>old</p>");
-        page.openHud();
+        page.openHud(HudOptions.DEFAULT);
         assertEquals("old", text("p"));
         PageRefresh.refresh(null);
         assertEquals(List.of(), before, "何も直していない");
@@ -132,7 +133,7 @@ class OwnPageTest {
     @DisplayName("ファイルの無いページは、サーバーのページと同じく、テンプレートが無いと分かる（EF13-2）")
     void aPageWithoutItsFileSaysSo() {
         page.show("mymod:nowhere", "", 0, 0);
-        page.openHud();
+        page.openHud(HudOptions.DEFAULT);
         assertEquals("mymod:nowhere", session().missingTemplate());
         page.show("<p id=p>a</p>");
         assertNull(session().missingTemplate());
@@ -142,7 +143,7 @@ class OwnPageTest {
     @DisplayName("操作は持ち主が受ける。server: と書いたものだけがサーバーへ行く")
     void actions() {
         file("<b id=a onclick='add:3'></b><b id=b onclick='server:buy:5'></b><b id=c onclick='open'></b>");
-        page.openHud();
+        page.openHud(HudOptions.DEFAULT);
         click("a");
         click("b");
         click("c");
@@ -156,7 +157,7 @@ class OwnPageTest {
     void aPageOfAToolSendsNothing() {
         page.show(null, "<button id=a onclick='server:buy:3'>a</button><button id=b onclick='buy:4'>b</button><div id=c data-event-click='server:open'>c</div>", 0, 0);
         page.takeServerActions();
-        page.openHud();
+        page.openHud(HudOptions.DEFAULT);
         click("a");
         click("b");
         assertEquals(List.of("buy=3 a onclick", "buy=4 b onclick"), heard);
@@ -169,7 +170,7 @@ class OwnPageTest {
         file("<input id=i data-model=name><p id=p>{{name}} {{n}}</p>");
         page.keep();
         page.set("n", 1);
-        page.openHud();
+        page.openHud(HudOptions.DEFAULT);
         SessionContext first = session();
         first.post(() -> {
             HTMLInputElement input = (HTMLInputElement) first.element("i");
@@ -184,11 +185,11 @@ class OwnPageTest {
         assertEquals(List.of("gone {n=1, name=iron}"), heard);
         assertFalse(page.isClosed());
         page.set("n", 2); // 出ていない間に変えた値
-        page.openHud();
+        page.openHud(HudOptions.DEFAULT);
         assertEquals("iron 2", text("p"));
         page.close();
         assertTrue(page.isClosed());
-        page.openHud();
+        page.openHud(HudOptions.DEFAULT);
         assertNull(ClientWebManager.getSession(ID), "閉じたページは、もう出ない");
     }
 
@@ -196,7 +197,7 @@ class OwnPageTest {
     @DisplayName("ワールドを離れると閉じ、サーバーの HUD を消す命令では消えない")
     void itBelongsToThisWorldAndNotToTheServer() {
         file("<p>1</p>");
-        page.openHud();
+        page.openHud(HudOptions.DEFAULT);
         HudList.clearFromServer("");
         assertEquals(List.of(ID), HudList.shown());
         ClientWorld.leave();
@@ -211,7 +212,7 @@ class OwnPageTest {
     @DisplayName("画面として閉じると、残さないページは終わる。HUD にも出ていれば続く")
     void closingTheScreen() {
         file("<p>1</p>");
-        page.openHud();
+        page.openHud(HudOptions.DEFAULT);
         UiScreen screen = new UiScreen(ID, 0, 0, null);
         screen.support().load(false);
         screen.support().close();
@@ -225,7 +226,7 @@ class OwnPageTest {
     void anotherPage() {
         file("<p id=p>1 {{v}}</p>");
         page.set("v", "x");
-        page.openHud();
+        page.openHud(HudOptions.DEFAULT);
         int version = session().documentVersion();
         page.show("mymod:journal", "", 0, 0);
         assertEquals(version, session().documentVersion());

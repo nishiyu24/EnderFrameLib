@@ -47,6 +47,7 @@ Parts: [Rules](#rules), [Files](#files), [Ways to show a page](#ways-to-show-a-p
 | A screen that the server opens | `open(player, ui)` | CSS pixels. `size(320, 200)`, or the whole window without it |
 | A screen with item slots | `open(player, ui, PageMenu.create()…)` | one CSS pixel is one GUI unit; 176 by 166 without a size |
 | An overlay | `hud(player, ui)` | the window is always 720 CSS pixels high, so 1280 by 720 at 16:9 |
+| A notice, also in front of the open screen | `hud(player, ui, HudOptions.notice(4))` | the same; gone after 4 seconds. `HudOptions.front()` stays. It never takes the mouse |
 | A screen on blocks | a block entity that extends `EnderScreenBlockEntity` | 64 CSS pixels for each block |
 | A page in the air or on an item | `showSurface` on the server, `Surfaces` on the client | the size that you give |
 | A screen that needs no server | a class that extends `AbstractEnderScreen` | the size that you give, or the window |

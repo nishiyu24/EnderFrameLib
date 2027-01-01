@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.server;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.command.AddedCommands;
 import com.nishiyu.enderframelib.command.CommandSide;
 import com.nishiyu.enderframelib.network.ClearHudS2CPacket;
@@ -13,7 +14,6 @@ import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.UiProvider;
 import com.nishiyu.enderframelib.api.state.UIState;
-import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.server.state.PlacedScreens;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import com.nishiyu.enderframelib.server.state.UiIds;
@@ -47,7 +47,7 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
     @Override
     public @Nullable UIState open(@NotNull ServerPlayer player, @NotNull Ui ui) {
         Objects.requireNonNull(ui, "ui cannot be null");
-        return player != null ? UiOpener.show(player, ui, UiPlacement.SCREEN) : null;
+        return player != null ? UiOpener.open(player, ui) : null;
     }
 
     @Override
@@ -59,8 +59,14 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
 
     @Override
     public @Nullable UIState hud(@NotNull ServerPlayer player, @NotNull Ui ui) {
+        return hud(player, ui, HudOptions.DEFAULT);
+    }
+
+    @Override
+    public @Nullable UIState hud(@NotNull ServerPlayer player, @NotNull Ui ui, @NotNull HudOptions options) {
         Objects.requireNonNull(ui, "ui cannot be null");
-        return player != null ? UiOpener.show(player, ui, UiPlacement.HUD) : null;
+        Objects.requireNonNull(options, "options cannot be null");
+        return player != null ? UiOpener.showHud(player, ui, options.seconds() > 0 ? UiOpener.UNNAMED_NOTICE : UiOpener.UNNAMED_HUD, options) : null;
     }
 
     @Override

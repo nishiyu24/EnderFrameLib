@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
 import com.nishiyu.enderframelib.client.renderer.HudList;
@@ -97,7 +98,7 @@ class ViewersLeaveTest {
     void aClearedHudLeavesNoViewer() {
         UIState state = page();
         show(state, UiPlacement.HUD);
-        HudList.show(ID);
+        HudList.show(ID, HudOptions.DEFAULT);
         pass(SessionUse.SURFACE_IDLE_MS * 2);
         assertEquals(1, state.viewers().size(), "出ている間は、見えているかを問わない");
         HudList.clearFromServer(ID);

@@ -9,4 +9,10 @@ PlayerEvents.loggedIn(event => {
   EnderFrame.hud(event.player, '<p style="position:fixed;left:16px;bottom:16px;font-size:20px;color:#fff">ようこそ、{{who}}</p>', 'hello').set('who', event.player.username)
 })
 
+// 持ち物などの画面の手前に出る HUD と、数秒で消える通知。/kubetest notice
+function showNotice(player) {
+  EnderFrame.hud(player, '<p style="position:fixed;left:16px;top:16px;font-size:20px;color:#fd6">石を 10 個掘る</p>', 'task', { front: true })
+  EnderFrame.notice(player, '<p style="position:fixed;right:16px;top:60px;padding:8px 14px;background:#223;color:#fff">{{what}} を保存しました</p>', 4).set('what', '拠点')
+}
+
 function hideMana(player) { EnderFrame.clearHud(player, 'mana') }

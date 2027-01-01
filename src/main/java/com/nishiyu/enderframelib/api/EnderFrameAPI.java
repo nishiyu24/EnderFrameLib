@@ -101,6 +101,15 @@ public interface EnderFrameAPI {
     @Nullable
     UIState hud(@NotNull ServerPlayer player, @NotNull Ui ui);
 
+    /**
+     * Shows an overlay in front of the screens, or a notice that is gone after some seconds ({@link HudOptions}). Otherwise like
+     * {@link #hud(ServerPlayer, Ui)}. Showing the same id again sets the options and the time again. Without an id, a page with a
+     * time is the unnamed notice of the player: it replaces the last one and leaves the unnamed overlay alone.
+     */
+    @ApiStatus.AvailableSince("2.0")
+    @Nullable
+    UIState hud(@NotNull ServerPlayer player, @NotNull Ui ui, @NotNull HudOptions options);
+
     /** Removes the unnamed overlay, the one {@link #hud} showed without an id. */
     void clearHud(@NotNull ServerPlayer player);
 

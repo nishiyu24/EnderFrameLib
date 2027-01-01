@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.boot;
 
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.client.gui.PageMenuScreen;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
@@ -67,7 +68,7 @@ public final class ServerPackets implements ClientReceiver {
         session.setKind(template != null ? SessionKind.TEMPLATE : SessionKind.SERVER); // 閉じるときに、論理の側を待たずに見る（EF2-1）
         session.sync().received(packet.sync(), page.templateId(), from, read);
         if (packet.placement() == UiPlacement.SURFACE) session.use().take(SessionUser.SURFACE);
-        if (packet.placement() == UiPlacement.HUD) HudList.show(id);
+        if (packet.placement() == UiPlacement.HUD) HudList.show(id, HudOptions.DEFAULT);
         session.post(() -> {
             session.sync().show(packet, template);
             if (packet.placement() == UiPlacement.SCREEN) ClientLogicThreads.toGame(() -> openScreen(id, packet.width(), packet.height()));
@@ -121,6 +122,11 @@ public final class ServerPackets implements ClientReceiver {
         Minecraft mc = Minecraft.getInstance();
         if (mc != null && shows(mc, instanceId)) mc.screen.onClose(); // コンテナの画面は、メニューも閉じる
         HudList.clearFromServer(instanceId);
+    }
+
+    @Override
+    public void hudOptions(String instanceId, HudOptions options) {
+        HudList.optionsFromServer(instanceId, options);
     }
 
     @Override

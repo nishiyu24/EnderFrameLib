@@ -34,6 +34,7 @@
 <tr><td><code>open(player, ui)</code></td><td>Opens a screen for one player. Returns its <code>UIState</code>, or <code>null</code> when nothing was opened.</td></tr>
 <tr><td><code>open(player, ui, menu)</code></td><td>Opens a page with item slots.</td></tr>
 <tr><td><code>hud(player, ui)</code></td><td>Shows an overlay that stays on the screen. Give the <code>Ui</code> an id of its own, so that it is shown together with those of other mods.</td></tr>
+<tr><td><code>hud(player, ui, options)</code></td><td>Like <code>hud</code>, in front of the open screen or for some seconds (<code>HudOptions</code>).</td></tr>
 <tr><td><code>clearHud(player)</code></td><td>Removes the overlay that was shown without an id.</td></tr>
 <tr><td><code>clearHud(player, id)</code></td><td>Removes the overlay with this id.</td></tr>
 <tr><td><code>showRecipes(player, item)</code></td><td>Opens the recipes that make this item in the recipe viewer of the player: JEI, REI or EMI. Takes the text of an item.</td></tr>
@@ -102,6 +103,20 @@
 <tr><td><code>new Html(html, width, height, sessionId)</code></td><td>All parts at once. Usually you begin with <code>Ui.html</code>.</td></tr>
 <tr><td><code>size(width, height)</code></td><td>As for a data pack page.</td></tr>
 <tr><td><code>session(sessionId)</code></td><td>As for a data pack page.</td></tr>
+</tbody>
+</table>
+<h3><code>HudOptions</code></h3>
+<p>How <code>hud</code> shows a page: behind or in front of the open screen, and for how long. The page never takes the mouse.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new HudOptions(inFront, seconds)</code></td><td>Both parts at once.</td></tr>
+<tr><td><code>DEFAULT</code></td><td>Behind the open screen, like the HUD of the game, until it is removed.</td></tr>
+<tr><td><code>front()</code></td><td>In front of the open screen, until it is removed.</td></tr>
+<tr><td><code>notice(seconds)</code></td><td>In front of the open screen, then gone. Without an id it replaces the last notice, not the overlay.</td></tr>
+<tr><td><code>forSeconds(seconds)</code></td><td>The same place, for this long. 0 keeps it.</td></tr>
+<tr><td><code>SERVER_SECONDS_IN_FRONT</code></td><td>How long a page of the server stays in front of one screen: 60. Then it is behind that screen.</td></tr>
+<tr><td><code>MAX_SECONDS</code></td><td>The longest time: 3600.</td></tr>
 </tbody>
 </table>
 <h3><code>UIState</code></h3>
@@ -214,6 +229,7 @@
 <tr><td><code>get()</code><br /><code>isAvailable()</code></td><td>The API, and whether it can be used already.</td></tr>
 <tr><td><code>isInstalledOnServer()</code></td><td>Whether the server has EnderFrameLib, and gets what pages send.</td></tr>
 <tr><td><code>open(ui)</code><br /><code>hud(ui)</code></td><td>Shows a page as a screen or as a HUD. Takes <code>Ui.html(…)</code>.</td></tr>
+<tr><td><code>hud(ui, options)</code></td><td>The same, in front of the open screen or for some seconds (<code>HudOptions</code>).</td></tr>
 <tr><td><code>find(sessionId)</code></td><td>The open session with this id, or <code>null</code>.</td></tr>
 <tr><td><code>registerVariable(key, value)</code><br /><code>unregisterVariable(key)</code></td><td>A value that every page can show with <code>{{@key}}</code>.</td></tr>
 <tr><td><code>showRecipes(item)</code></td><td>Opens the recipes that make this item in JEI, REI or EMI. Answers whether something was opened.</td></tr>

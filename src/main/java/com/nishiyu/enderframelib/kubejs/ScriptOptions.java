@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.kubejs;
 
+import com.nishiyu.enderframelib.api.HudOptions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -21,6 +22,12 @@ final class ScriptOptions {
             Object plain = ScriptValues.unwrapped(value);
             if (plain != null) values.put(key, plain);
         });
+    }
+
+    /** HUD の出し方: {@code {front: true, seconds: 5}}。 */
+    static HudOptions hud(Map<String, Object> written) {
+        ScriptOptions given = new ScriptOptions("a HUD", Set.of("front", "seconds"), written);
+        return new HudOptions(given.flag("front", false), given.number("seconds", 0));
     }
 
     boolean has(String key) { return values.containsKey(key); }

@@ -103,7 +103,7 @@ page.on(&#x27;show&#x27;, event =&gt; EnderFrame.showRecipes(event.player, event
 </code></pre>
 <p>You can write such an item yourself: <code>item:#minecraft:planks</code> for a tag, <code>item:minecraft:coal|minecraft:charcoal</code> for a few items.</p>
 <div class="table"><table><thead><tr><th>Of a page</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>page.open(player)</code>, <code>page.hud(player)</code></td><td>Shows this page to one more player, as a screen or as a HUD.</td></tr>
+<tr><td><code>page.open(player)</code>, <code>page.hud(player)</code></td><td>Shows this page to one more player, as a screen or as a HUD. <code>page.hud(player, { front: true, seconds: 10 })</code> shows it in front of the screens, for some seconds.</td></tr>
 <tr><td><code>page.hide(player)</code></td><td>Takes it away from one player.</td></tr>
 <tr><td><code>page.close()</code></td><td>Closes it for everyone and forgets the values.</td></tr>
 <tr><td><code>page.players</code>, <code>page.values</code></td><td>Who sees it, and all its values.</td></tr>
@@ -142,6 +142,12 @@ EnderFrameEvents.action(event =&gt; { /* every action of every page */ })
 EnderFrame.clearHud(player, &#x27;mana&#x27;)   // the quest stays
 </code></pre>
 <p>The last word is a name of your choice, so that a player can have several HUDs; the same name replaces the one that was shown. Without it there is one HUD, and <code>EnderFrame.clearHud(player)</code> takes it away. To change a value later, keep the page: <code>const mana = EnderFrame.hud(…)</code>, then <code>mana.set(&#x27;mana&#x27;, 12)</code>.</p>
+<p>A HUD is behind the inventory and other screens. To show one in front of them, or only for some seconds:</p>
+<pre><code class="language-js">EnderFrame.hud(player, &#x27;mypack:quest&#x27;, &#x27;quest&#x27;, { front: true })
+EnderFrame.hud(player, &#x27;mypack:wave&#x27;, &#x27;wave&#x27;, { front: true, seconds: 10 })
+EnderFrame.notice(player, &#x27;&lt;p class=&quot;toast&quot;&gt;{{what}} saved&lt;/p&gt;&#x27;, 4).set(&#x27;what&#x27;, &#x27;Home&#x27;)   // 4 seconds, in front; replaces the last notice
+</code></pre>
+<p>It never takes the mouse: clicks reach the screen below. A page of the server is never in front of the game menu, and goes behind a screen after 60 seconds. Players can send such pages behind the screens with a key (F9 at first).</p>
 <h2 id="section-5">Pages with item slots</h2>
 <p>Give <code>EnderFrame.open</code> a function, and the page gets slots that hold real items. The server decides every move, as in a chest:</p>
 <pre><code class="language-js">function openBox(player) {
@@ -274,6 +280,7 @@ ClientEvents.tick(event =&gt; {
 <div class="table"><table><thead><tr><th>Of <code>EnderFrame</code> in a client script</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>EnderFrame.open(&#x27;mypack:journal&#x27;)</code></td><td>Opens a screen. It starts with no values each time, unless you give it an <code>id</code> and it is still shown.</td></tr>
 <tr><td><code>EnderFrame.hud(&#x27;mypack:depth&#x27;, &#x27;depth&#x27;)</code>, <code>EnderFrame.clearHud(&#x27;depth&#x27;)</code></td><td>Shows a HUD with a name, and takes it away. The name is also the id of the page. Without a name there is one HUD, which the next one replaces.</td></tr>
+<tr><td><code>EnderFrame.hud(&#x27;mypack:depth&#x27;, &#x27;depth&#x27;, { front: true })</code>, <code>EnderFrame.notice(&#x27;&lt;p&gt;Saved&lt;/p&gt;&#x27;, 4)</code></td><td>In front of the open screen, and for some seconds, <a href="#section-4">as in server scripts</a>.</td></tr>
 <tr><td><code>EnderFrame.page(&#x27;mypack:journal&#x27;, &#x27;journal&#x27;)</code></td><td>A page that keeps its values while it is not shown. Show it with <code>page.open()</code> or <code>page.hud()</code>, take it away with <code>page.hide()</code>. It stays until <code>page.close()</code>.</td></tr>
 <tr><td><code>EnderFrame.find(&#x27;depth&#x27;)</code></td><td>The page with this id, or <code>null</code>.</td></tr>
 <tr><td><code>EnderFrame.item(stack)</code></td><td>An item as text, as in server scripts.</td></tr>

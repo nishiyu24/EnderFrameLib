@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.api.ClientSession;
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl;
 import com.nishiyu.enderframelib.client.renderer.HudList;
@@ -46,7 +47,7 @@ class ClientWorldLeaveTest {
         SessionContext screen = ClientWebManager.getOrCreateSession("world-a:screen");
         SessionContext hud = ClientWebManager.getOrCreateSession("world-a:hud");
         ClientPubSubManager.onReceiveUpdate("world-a:counter", true, Map.of("players", 3));
-        HudList.show(hud.sessionId());
+        HudList.show(hud.sessionId(), HudOptions.DEFAULT);
         View screenView = screen.view(), hudView = hud.view();
         assertEquals(before + 2, openViews());
 

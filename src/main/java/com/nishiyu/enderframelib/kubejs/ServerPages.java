@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.kubejs;
 
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Hologram;
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.loader.Loader;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlock;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
@@ -34,7 +35,7 @@ import java.util.function.Consumer;
 
 /** サーバーのスクリプトの {@code EnderFrame}。使い方は docs/kubejs.html。 */
 public final class ServerPages {
-    private static final String DEFAULT_HUD = "main";
+    private static final String DEFAULT_HUD = "main", NOTICE = "notice";
     private static final Set<String> HOLOGRAM_KEYS = Set.of("width", "height", "yaw", "pitch", "roll", "follow", "interactive");
     private static final float MAX_HOLOGRAM = 32;
     private static final String HOW_TO_REGISTER = "Register one in kubejs/startup_scripts with StartupEvents.registry('block', event => event.create('mypack:screen', 'enderframelib:screen')), "
@@ -63,9 +64,17 @@ public final class ServerPages {
     public ServerScriptPage hud(KubeJSContext cx, ServerPlayer player, Object page) { return hud(cx, player, page, DEFAULT_HUD); }
 
     @Info("Shows a page as a HUD with a name, so that a player can have several: EnderFrame.hud(player, 'mypack:mana', 'mana').")
-    public ServerScriptPage hud(KubeJSContext cx, ServerPlayer player, Object page, String name) {
+    public ServerScriptPage hud(KubeJSContext cx, ServerPlayer player, Object page, String name) { return hud(cx, player, page, name, Map.of()); }
+
+    @Info("Shows a page as a HUD in front of the open screen: EnderFrame.hud(player, 'mypack:quest', 'quest', {front: true}). With seconds it goes away by itself: {front: true, seconds: 10}. It never takes the mouse.")
+    public ServerScriptPage hud(KubeJSContext cx, ServerPlayer player, Object page, String name, Map<String, Object> options) {
         PageRef ref = PageRef.of(cx, page);
-        return ScriptCall.checked(cx, () -> page(ref.id() != null ? EnderFrameAPI.get().hud(player, ref.ui()) : UiOpener.showHud(player, ref.ui(), hudName(name))));
+        return ScriptCall.checked(cx, () -> page(UiOpener.showHud(player, ref.ui(), hudName(name), ScriptOptions.hud(options))));
+    }
+
+    @Info("Shows a page for some seconds, also in front of the open screen: EnderFrame.notice(player, '<p>Saved</p>', 4). It replaces the last notice. Use hud with a name and seconds to show several at a time.")
+    public ServerScriptPage notice(KubeJSContext cx, ServerPlayer player, Object page, double seconds) {
+        return hud(cx, player, page, NOTICE, Map.of("front", true, "seconds", ScriptCall.checked(cx, () -> HudOptions.notice(seconds)).seconds()));
     }
 
     @Info("Takes the HUD of a player away.")

@@ -34,6 +34,7 @@
 <tr><td><code>open(player, ui)</code></td><td>1 人のプレイヤーに画面を開く。その <code>UIState</code> を返す。開かなかったときは <code>null</code>。</td></tr>
 <tr><td><code>open(player, ui, menu)</code></td><td>アイテムのスロットのあるページを開く。</td></tr>
 <tr><td><code>hud(player, ui)</code></td><td>画面に出したままにする表示（HUD）を出す。<code>Ui</code> に固有の ID を付けると、ほかの MOD の HUD と一緒に出る。</td></tr>
+<tr><td><code>hud(player, ui, options)</code></td><td><code>hud</code> と同じ。開いている画面の手前に出すか、数秒だけ出す（<code>HudOptions</code>）。</td></tr>
 <tr><td><code>clearHud(player)</code></td><td>ID を付けずに出した HUD を消す。</td></tr>
 <tr><td><code>clearHud(player, id)</code></td><td>この ID の HUD を消す。</td></tr>
 <tr><td><code>showRecipes(player, item)</code></td><td>このアイテムを作るレシピを、プレイヤーの JEI・REI・EMI で開く。アイテムの文字を渡す。</td></tr>
@@ -102,6 +103,20 @@
 <tr><td><code>new Html(html, width, height, sessionId)</code></td><td>全ての部品を一度に渡す。ふつうは <code>Ui.html</code> から始める。</td></tr>
 <tr><td><code>size(width, height)</code></td><td>データパックのページと同じ。</td></tr>
 <tr><td><code>session(sessionId)</code></td><td>データパックのページと同じ。</td></tr>
+</tbody>
+</table>
+<h3><code>HudOptions</code></h3>
+<p><code>hud</code> の出し方: 開いている画面の後ろか手前か、何秒出すか。ページがマウスを受けることは無い。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new HudOptions(inFront, seconds)</code></td><td>2 つを一度に決める。</td></tr>
+<tr><td><code>DEFAULT</code></td><td>ゲームの HUD と同じく、開いている画面の後ろ。消すまで出す。</td></tr>
+<tr><td><code>front()</code></td><td>開いている画面の手前。消すまで出す。</td></tr>
+<tr><td><code>notice(seconds)</code></td><td>開いている画面の手前に出し、時間で消す。ID が無ければ、前の通知に替わる（HUD は消えない）。</td></tr>
+<tr><td><code>forSeconds(seconds)</code></td><td>同じ所に、この時間だけ出す。0 なら消さない。</td></tr>
+<tr><td><code>SERVER_SECONDS_IN_FRONT</code></td><td>サーバーのページが、1 つの画面の手前にいられる秒数: 60。過ぎると、その画面の後ろに下がる。</td></tr>
+<tr><td><code>MAX_SECONDS</code></td><td>最も長い時間: 3600。</td></tr>
 </tbody>
 </table>
 <h3><code>UIState</code></h3>
@@ -214,6 +229,7 @@
 <tr><td><code>get()</code><br /><code>isAvailable()</code></td><td>API と、もう使えるか。</td></tr>
 <tr><td><code>isInstalledOnServer()</code></td><td>サーバーにも EnderFrameLib があり、ページの送るものが届くか。</td></tr>
 <tr><td><code>open(ui)</code><br /><code>hud(ui)</code></td><td>ページを画面か HUD として出す。<code>Ui.html(…)</code> を渡す。</td></tr>
+<tr><td><code>hud(ui, options)</code></td><td>同じ。開いている画面の手前に出すか、数秒だけ出す（<code>HudOptions</code>）。</td></tr>
 <tr><td><code>find(sessionId)</code></td><td>この ID の、開いているセッション。無ければ <code>null</code>。</td></tr>
 <tr><td><code>registerVariable(key, value)</code><br /><code>unregisterVariable(key)</code></td><td>どのページからも <code>{{@key}}</code> で出せる値。</td></tr>
 <tr><td><code>showRecipes(item)</code></td><td>このアイテムを作るレシピを、JEI・REI・EMI で開く。開いたかどうかを返す。</td></tr>

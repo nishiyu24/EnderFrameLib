@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.network;
 
+import com.nishiyu.enderframelib.api.HudOptions;
 import net.minecraft.nbt.CompoundTag;
 
 import java.util.List;
@@ -22,6 +23,9 @@ public interface ClientReceiver {
 
     /** サーバーがこの UI を閉じた・もう見せない。 */
     void closeUi(String instanceId);
+
+    /** サーバーが出した HUD の、出し方が届いた。 */
+    void hudOptions(String instanceId, HudOptions options);
 
     /** サーバーが出した HUD を消す（空なら、サーバーが出したもの全部）。 */
     void clearHud(String instanceId);

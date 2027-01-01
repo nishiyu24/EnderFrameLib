@@ -49,6 +49,7 @@ class ThirdPartyModCompileTest {
             import com.nishiyu.enderframelib.api.EnderFrameAPI;
             import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
             import com.nishiyu.enderframelib.api.FluidAmount;
+            import com.nishiyu.enderframelib.api.HudOptions;
             import com.nishiyu.enderframelib.api.ItemText;
             import com.nishiyu.enderframelib.api.PageMenu;
             import com.nishiyu.enderframelib.api.Ui;
@@ -273,6 +274,8 @@ class ThirdPartyModCompileTest {
                     if (crusher != null) crusher.onAction("start", (by, data) -> {});
                     api.open(player, Ui.html("<mc-slot-grid cols='1' rows='3'></mc-slot-grid>"), PageMenu.create().slots(box, slot -> slot.viewOnly()).withoutInventory());
                     api.hud(player, Ui.template("example:hud"));
+                    api.hud(player, Ui.html("<p>Saved</p>"), HudOptions.notice(4));
+                    api.hud(player, Ui.template("example:hud"), HudOptions.front().forSeconds(60));
                     api.clearHud(player);
                     new EnderScreenItem(new net.minecraft.world.item.Item.Properties()).createStack("example_tablet");
                 }

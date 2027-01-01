@@ -160,9 +160,16 @@ EnderFrameAPI.get().clearHud(player);
 String id = &quot;mymod:quests/&quot; + player.getStringUUID();
 EnderFrameAPI.get().hud(player, Ui.html(questHtml).session(id));
 EnderFrameAPI.get().clearHud(player, id);
+
+// In front of the inventory and other screens, and a notice that is gone after 4 seconds
+EnderFrameAPI.get().hud(player, Ui.html(questHtml).session(id), HudOptions.front());
+EnderFrameAPI.get().hud(player, Ui.html(&quot;&lt;p&gt;Saved&lt;/p&gt;&quot;), HudOptions.notice(4));
 </code></pre>
 <p>HUD 按首次显示的顺序叠放。<code>clearHud(player)</code> 只移除没有会话 ID 的
 HUD；<code>/ef hud clear</code> 会移除服务器显示的所有 HUD。</p>
+<p>HUD 与游戏自带的 HUD 一样，位于打开的界面后面；传入 <code>HudOptions</code> 可以让它显示在前面。即使在前面，它也不接收鼠标，
+点击会到达下面的界面。为了不让服务器一直遮住玩家的界面，服务器的页面不会显示在游戏菜单前面，60 秒后会退到该界面后面，
+玩家也可以用按键（初始为 F9）把它们移到后面。</p>
 <p>十分钟内（服务器设置）没有人查看也没有更新的页面会被关闭：<code>isClosed()</code> 返回 <code>true</code>，之后
 对旧状态的修改不会到达任何人。玩家回来时仍需存在的页面，请用 <code>loadFrom</code> 加载，
 它会在需要时重新读取 HTML；也可以用 <code>setPinned(true)</code> 保留：</p>

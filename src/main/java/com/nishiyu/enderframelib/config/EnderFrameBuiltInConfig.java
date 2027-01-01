@@ -72,6 +72,9 @@ public class EnderFrameBuiltInConfig {
     @ConfigEntry(category = "HUD")
     public volatile boolean showHud = true;
 
+    @ConfigEntry(category = "HUD")
+    public volatile boolean hudInFront = true;
+
     @ConfigEntry(
             category = "HUD",
             min = 4,

@@ -12,6 +12,7 @@ import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import com.nishiyu.enderframelib.network.EntitiesAround;
 import com.nishiyu.enderframelib.network.TrackedKind;
 import com.nishiyu.enderframelib.network.WatchEntitiesC2SPacket;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -34,7 +35,8 @@ public final class WebHudRenderer {
         // HUD の論理（同期・大きさ・テンプレートのデータ・購読）は描画の前、描画キューの消化（ClientWebManager#beginFrame）より先（M4-6b）
         events.frameStartFirst(WebHudRenderer::onFrameStart);
         events.tickEnd(WebHudRenderer::onClientTick);
-        events.hud(WebHudRenderer::onRenderGui);
+        events.hud(graphics -> draw(graphics, false));
+        events.aboveEverything(WebHudRenderer::hasFront, graphics -> draw(graphics, true));
         events.world(stage -> TrackerRenderer.draw(stage, HudList.visible(Minecraft.getInstance())));
     }
 
@@ -77,6 +79,7 @@ public final class WebHudRenderer {
      */
     private static void onFrameStart() {
         Minecraft mc = Minecraft.getInstance();
+        HudList.frame(mc.screen);
         for (String id : HudList.visible(mc)) {
             SessionContext session = HudList.open(id);
             if (session == null) continue;
@@ -89,6 +92,7 @@ public final class WebHudRenderer {
     /** 見えている HUD と追跡表示が要る値を、変わったときだけサーバーに頼む。 */
     private static void onClientTick() {
         Minecraft mc = Minecraft.getInstance();
+        HudList.expire(Util.getMillis());
         if (mc.player != null) WatchedEntities.want(wanted(HudList.visible(mc)));
     }
 
@@ -120,10 +124,14 @@ public final class WebHudRenderer {
         session.post(() -> com.nishiyu.enderframelib.client.HudLogic.frameStart(session, d, e));
     }
 
-    /** HUD の描画の側（M4-6b）: ビューの不変のフレームの値を描くだけ。 */
-    private static void onRenderGui(GuiGraphics graphics) {
+    /** HUD の描画の側（M4-6b）: ビューの不変のフレームの値を描くだけ。{@code front} なら、開いている画面の手前に出すものだけ（EF14-3）。 */
+    private static void draw(GuiGraphics graphics, boolean front) {
         Minecraft mc = Minecraft.getInstance();
-        for (String id : HudList.visible(mc)) renderHudElements(PageCanvas.hud(graphics), mc, id);
+        for (String id : HudList.layer(HudList.visible(mc), front)) renderHudElements(PageCanvas.hud(graphics), mc, id);
+    }
+
+    private static boolean hasFront() {
+        return HudList.anyForFront() && !HudList.layer(HudList.visible(Minecraft.getInstance()), true).isEmpty();
     }
 
     private static void renderHudElements(PageCanvas canvas, Minecraft mc, String screenKey) {
@@ -141,6 +149,7 @@ public final class WebHudRenderer {
         SurfaceRenderer.drawView(screenKey, SurfaceStyle.hud(), canvas);
         canvas.flush();
         canvas.pop();
+        HudList.seen(screenKey);
         PageTool.get().drawn(session, 0, 0, scale);
     }
 

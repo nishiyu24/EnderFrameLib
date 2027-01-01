@@ -7,6 +7,7 @@ import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.menu.PageContainerMenu;
+import com.nishiyu.enderframelib.network.HudOptionsS2CPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import com.nishiyu.enderframelib.resource.EntityPoses;
 import com.nishiyu.enderframelib.server.HologramRegistry;
@@ -106,6 +107,10 @@ public final class KubeScriptGameTest {
         same(helper, "minecraft:overworld", huds.stream().filter(hud -> hud != mana).findFirst().orElseThrow().get("place"), "the name of a dimension");
         run(player, "hud"); // もう一度出しても、2 つのまま
         helper.assertTrue(shownTo(player).size() == 2, "shown again: " + shownTo(player).size() + " huds");
+        run(other, "notice");
+        List<String> options = PageMenuGameTest.sent(other).stream().filter(HudOptionsS2CPacket.class::isInstance).map(HudOptionsS2CPacket.class::cast)
+                .map(packet -> packet.instanceId().replaceAll("^kubejs_hud_|[/:_][-0-9a-f]{32,36}.*$", "") + " " + packet.options().inFront() + " " + packet.options().seconds()).toList();
+        same(helper, List.of("task true 0.0", "notice true 4.0"), options, "the HUDs in front of the screens");
         PageMenuGameTest.disconnect(other);
         PageMenuGameTest.finish(helper, player);
     }

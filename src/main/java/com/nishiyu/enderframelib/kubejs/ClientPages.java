@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.kubejs;
 
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.client.ItemSpecs;
 import com.nishiyu.enderframelib.client.gui.OwnPage;
 import com.nishiyu.enderframelib.client.template.ClientTemplateManager;
@@ -23,7 +24,7 @@ import java.util.TreeSet;
  * いる。使い方は docs/kubejs.html。
  */
 public final class ClientPages {
-    private static final String DEFAULT_HUD = "main";
+    private static final String DEFAULT_HUD = "main", NOTICE = "notice";
 
     private final PageEvents events;
     private final Map<String, ClientScriptPage> pages = new HashMap<>();
@@ -42,9 +43,18 @@ public final class ClientPages {
     public ClientScriptPage hud(KubeJSContext cx, Object page) { return hud(cx, page, DEFAULT_HUD); }
 
     @Info("Shows a page as a HUD with a name, so that there can be several: EnderFrame.hud('mypack:compass', 'compass'). EnderFrame.find('compass') gives the page back.")
-    public ClientScriptPage hud(KubeJSContext cx, Object page, String name) {
+    public ClientScriptPage hud(KubeJSContext cx, Object page, String name) { return hud(cx, page, name, Map.of()); }
+
+    @Info("Shows a page as a HUD in front of the open screen: EnderFrame.hud('mypack:compass', 'compass', {front: true}). With seconds it goes away by itself: {front: true, seconds: 10}. It never takes the mouse.")
+    public ClientScriptPage hud(KubeJSContext cx, Object page, String name, Map<String, Object> options) {
         PageRef ref = ref(cx, page);
-        return at(ref, ref.id() != null ? ref.id() : ScriptCall.checked(cx, () -> PageRef.id(name)), ref.id() == null).hud();
+        HudOptions how = ScriptCall.checked(cx, () -> ScriptOptions.hud(options));
+        return at(ref, ref.id() != null ? ref.id() : ScriptCall.checked(cx, () -> PageRef.id(name)), ref.id() == null).hud(how);
+    }
+
+    @Info("Shows a page for some seconds, also in front of the open screen: EnderFrame.notice('<p>Saved</p>', 4). It replaces the last notice. Use hud with a name and seconds to show several at a time.")
+    public ClientScriptPage notice(KubeJSContext cx, Object page, double seconds) {
+        return hud(cx, page, NOTICE, Map.of("front", true, "seconds", ScriptCall.checked(cx, () -> HudOptions.notice(seconds)).seconds()));
     }
 
     @Info("Takes the HUD away.")

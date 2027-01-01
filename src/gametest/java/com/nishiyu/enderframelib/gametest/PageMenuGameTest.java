@@ -433,7 +433,7 @@ public class PageMenuGameTest {
     }
 
     /** {@code player} に送ったパケット（送った順。MOD のパケットは中身）。 */
-    private static List<Object> sent(ServerPlayer player) {
+    static List<Object> sent(ServerPlayer player) {
         List<Object> out = new ArrayList<>();
         for (Object sent : ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages()) {
             out.add(sent instanceof ClientboundCustomPayloadPacket packet ? packet.payload() : sent);

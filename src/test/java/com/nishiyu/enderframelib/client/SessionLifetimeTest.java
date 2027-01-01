@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
@@ -106,7 +107,7 @@ class SessionLifetimeTest {
     private void shareWithHud(SessionKind kind) {
         ClientWebManager.clearSession(ID);
         open(kind);
-        HudList.show(ID);
+        HudList.show(ID, HudOptions.DEFAULT);
         screen().closeScreen();
         pass(60_000);
         assertEquals(true, alive(), "HUD がまだ使っている");

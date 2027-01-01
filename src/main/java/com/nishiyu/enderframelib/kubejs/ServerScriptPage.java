@@ -1,6 +1,8 @@
 package com.nishiyu.enderframelib.kubejs;
 
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.network.UiPlacement;
+import com.nishiyu.enderframelib.server.UiOpener;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
 import dev.latvian.mods.kubejs.script.KubeJSContext;
 import dev.latvian.mods.kubejs.typings.Info;
@@ -73,6 +75,13 @@ public final class ServerScriptPage extends ScriptPage {
 
     @Info("Shows the page to a player as a HUD. page.hide(player) takes it away.")
     public ServerScriptPage hud(ServerPlayer player) { return show(player, UiPlacement.HUD); }
+
+    @Info("Shows the page to a player as a HUD in front of the open screen with {front: true}, and for some seconds with {seconds: 10}.")
+    public ServerScriptPage hud(KubeJSContext cx, ServerPlayer player, Map<String, Object> options) {
+        HudOptions how = ScriptCall.checked(cx, () -> ScriptOptions.hud(options));
+        if (!isClosed() && state.show(player, UiPlacement.HUD)) UiOpener.sendOptions(player, state.instanceId(), how);
+        return this;
+    }
 
     private ServerScriptPage show(ServerPlayer player, UiPlacement placement) {
         if (!isClosed()) state.show(player, placement);

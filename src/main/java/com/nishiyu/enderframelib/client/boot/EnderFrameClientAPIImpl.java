@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client.boot;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.api.state.EntityPose;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
@@ -66,12 +67,15 @@ public final class EnderFrameClientAPIImpl implements EnderFrameClientAPI {
     }
 
     @Override
-    public ClientSession hud(Ui.Html ui) {
+    public ClientSession hud(Ui.Html ui) { return hud(ui, HudOptions.DEFAULT); }
+
+    @Override
+    public ClientSession hud(Ui.Html ui, HudOptions options) {
         String id = sanitizeSessionId(ui.sessionId(), "client_hud");
         SessionContext session = ClientWebManager.getOrCreateSession(id, WebHudRenderer::pageSize);
         session.markClientOwned(); // 持ち主が閉じるまで残す（ワールドを離れても。M6f-7H-7B）
         session.post(() -> session.loadLocalHtml(ui.html(), session.width(), session.height())); // HUD は窓に合わせる（大きさの指定は効かない）
-        HudList.show(id);
+        HudList.show(id, options);
         return new Handle(id);
     }
 

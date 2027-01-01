@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
 import com.nishiyu.enderframelib.client.gui.InvisibleInputScreen;
@@ -133,7 +134,7 @@ class SessionOpenersTest {
     @DisplayName("閉じた HUD は宛先も外れ、復活しない（EF2-9）")
     void aClosedHudIsForgotten() {
         ClientWebManager.getOrCreateSession(ID);
-        HudList.show(ID);
+        HudList.show(ID, HudOptions.DEFAULT);
         assertNotNull(HudList.open(ID));
 
         ClientWebManager.clearSession(ID);

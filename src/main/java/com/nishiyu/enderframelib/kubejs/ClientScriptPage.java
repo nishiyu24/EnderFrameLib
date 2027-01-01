@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.kubejs;
 
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.client.gui.OwnPage;
 import dev.latvian.mods.kubejs.script.KubeJSContext;
 import dev.latvian.mods.kubejs.typings.Info;
@@ -73,8 +74,13 @@ public final class ClientScriptPage extends ScriptPage {
     }
 
     @Info("Shows the page as a HUD. page.hide() takes it away.")
-    public ClientScriptPage hud() {
-        page.openHud();
+    public ClientScriptPage hud() { return hud(HudOptions.DEFAULT); }
+
+    @Info("Shows the page as a HUD in front of the open screen with {front: true}, and for some seconds with {seconds: 10}.")
+    public ClientScriptPage hud(KubeJSContext cx, Map<String, Object> options) { return hud(ScriptCall.checked(cx, () -> ScriptOptions.hud(options))); }
+
+    ClientScriptPage hud(HudOptions options) {
+        page.openHud(options);
         return this;
     }
 

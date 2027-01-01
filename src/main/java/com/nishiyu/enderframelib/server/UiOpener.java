@@ -1,10 +1,13 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.api.PageMenu;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.menu.MenuPage;
 import com.nishiyu.enderframelib.menu.PageContainerMenu;
+import com.nishiyu.enderframelib.network.HudOptionsS2CPacket;
+import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.network.UiPlacement;
 import com.nishiyu.enderframelib.resource.McResourceText;
 import com.nishiyu.enderframelib.resource.SourcedText;
@@ -26,6 +29,7 @@ public final class UiOpener {
 
     /** ID を付けずに出した HUD。 */
     static final String UNNAMED_HUD = "custom_hud";
+    static final String UNNAMED_NOTICE = "custom_notice";
     private static final String UNNAMED_SCREEN = "script", UNNAMED_MENU = "menu";
     /** 大きさを決めずに開いた、アイテムの枠のあるページ（Minecraft のチェストの画面と同じ）。 */
     private static final int MENU_W = 176, MENU_H = 166;
@@ -34,11 +38,10 @@ public final class UiOpener {
 
     // ------------------------------------------------------------------ 見せる
 
-    /** {@code ui} を {@code player} に見せる。見せられなければ（断られた・ページが大きすぎる）null。 */
-    static @Nullable UIState show(ServerPlayer player, Ui ui, UiPlacement placement) {
-        boolean hud = placement == UiPlacement.HUD;
-        if (ui instanceof Ui.Datapack d) return showDatapack(player, d, hud ? UNNAMED_HUD : null, placement);
-        return show(player, ready(player, ui, hud ? UNNAMED_HUD : UNNAMED_SCREEN), placement);
+    /** {@code ui} を {@code player} に画面として見せる。見せられなければ（断られた・ページが大きすぎる）null。 */
+    static @Nullable UIState open(ServerPlayer player, Ui ui) {
+        if (ui instanceof Ui.Datapack d) return showDatapack(player, d, null, UiPlacement.SCREEN);
+        return show(player, ready(player, ui, UNNAMED_SCREEN), UiPlacement.SCREEN);
     }
 
     /**
@@ -50,9 +53,16 @@ public final class UiOpener {
         return show(player, ready(player, ui, unnamed != null ? unnamed : nameOf("dp_ui_", uiId(ui))), placement);
     }
 
-    /** {@code ui} を、{@code player} だけの {@code name} という HUD として見せる（{@code name} の違う HUD は、同時に出せる）。 */
-    public static @Nullable UIState showHud(ServerPlayer player, Ui ui, String name) {
-        return show(player, ready(player, ui, name), UiPlacement.HUD);
+    /** {@code ui} を HUD として見せる。ID が無ければ、{@code player} だけの {@code name} という HUD になる（{@code name} の違う HUD は、同時に出せる）。 */
+    public static @Nullable UIState showHud(ServerPlayer player, Ui ui, String name, HudOptions options) {
+        UIState state = show(player, ready(player, ui, name), UiPlacement.HUD);
+        if (state != null) sendOptions(player, state.instanceId(), options);
+        return state;
+    }
+
+    /** HUD として見せたすぐ後に、出し方を送る（何も決めていなければ、受け取った側が初めの出し方にしている）。 */
+    public static void sendOptions(ServerPlayer player, String id, HudOptions options) {
+        if (!options.equals(HudOptions.DEFAULT)) ServerPacketSender.send(player, new HudOptionsS2CPacket(id, options));
     }
 
     private static @Nullable UIState show(ServerPlayer player, @Nullable Ready page, UiPlacement placement) {

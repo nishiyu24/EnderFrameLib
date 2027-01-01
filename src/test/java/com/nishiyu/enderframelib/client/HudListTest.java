@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.client.boot.EnderFrameClientAPIImpl;
@@ -32,7 +33,7 @@ class HudListTest {
 
     private static void fromServer(String id) {
         ClientWebManager.initOrBindSession(id, "<p>" + id + "</p>", null, 100, 100, false);
-        HudList.show(id);
+        HudList.show(id, HudOptions.DEFAULT);
     }
 
     private static ClientSession fromMod(String id) {

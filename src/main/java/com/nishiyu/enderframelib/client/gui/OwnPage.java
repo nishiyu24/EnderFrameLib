@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.gui;
 
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.ItemSpecs;
@@ -143,11 +144,11 @@ public final class OwnPage {
         if (mc != null && !(mc.screen instanceof UiScreen shown && shown.getWebSessionId().equals(sessionId))) mc.setScreen(new UiScreen(sessionId, width, height, null));
     }
 
-    /** HUD として出す。 */
-    public void openHud() {
+    /** HUD として出す。時間で消すものは、消えるときに閉じる（{@link #keep} していなければ）。 */
+    public void openHud(HudOptions options) {
         if (closed) return;
         opened(WebHudRenderer::pageSize);
-        HudList.show(sessionId);
+        HudList.show(sessionId, options);
     }
 
     /** 画面にも HUD にも出さずに開く。動かすのは呼び手だけ（{@link SessionContext#steer}）で、サーバーへも送らない。 */

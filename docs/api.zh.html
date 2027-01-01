@@ -34,6 +34,7 @@
 <tr><td><code>open(player, ui)</code></td><td>为一名玩家打开界面。返回其 <code>UIState</code>；没有打开时返回 <code>null</code>。</td></tr>
 <tr><td><code>open(player, ui, menu)</code></td><td>打开带物品槽的页面。</td></tr>
 <tr><td><code>hud(player, ui)</code></td><td>显示常驻屏幕的 HUD。给 <code>Ui</code> 一个自己的 ID，就能与其他模组的 HUD 同时显示。</td></tr>
+<tr><td><code>hud(player, ui, options)</code></td><td>与 <code>hud</code> 相同，但显示在打开的界面前面，或只显示几秒（<code>HudOptions</code>）。</td></tr>
 <tr><td><code>clearHud(player)</code></td><td>移除没有 ID 的 HUD。</td></tr>
 <tr><td><code>clearHud(player, id)</code></td><td>移除该 ID 的 HUD。</td></tr>
 <tr><td><code>showRecipes(player, item)</code></td><td>在玩家的配方查看器（JEI、REI 或 EMI）中打开制作该物品的配方。参数是物品的文本。</td></tr>
@@ -102,6 +103,20 @@
 <tr><td><code>new Html(html, width, height, sessionId)</code></td><td>一次给出全部内容。通常从 <code>Ui.html</code> 开始。</td></tr>
 <tr><td><code>size(width, height)</code></td><td>与数据包页面相同。</td></tr>
 <tr><td><code>session(sessionId)</code></td><td>与数据包页面相同。</td></tr>
+</tbody>
+</table>
+<h3><code>HudOptions</code></h3>
+<p><code>hud</code> 的显示方式：在打开的界面后面还是前面，以及显示多久。页面从不接收鼠标操作。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new HudOptions(inFront, seconds)</code></td><td>一次给出两个部分。</td></tr>
+<tr><td><code>DEFAULT</code></td><td>与游戏的 HUD 一样，在打开的界面后面，直到被移除。</td></tr>
+<tr><td><code>front()</code></td><td>在打开的界面前面，直到被移除。</td></tr>
+<tr><td><code>notice(seconds)</code></td><td>在打开的界面前面显示，到时间后消失。没有 ID 时替换上一条通知，不影响 HUD。</td></tr>
+<tr><td><code>forSeconds(seconds)</code></td><td>位置不变，只显示这么久。0 表示一直保留。</td></tr>
+<tr><td><code>SERVER_SECONDS_IN_FRONT</code></td><td>服务器的页面在同一个界面前面最多停留的秒数：60。之后退到该界面后面。</td></tr>
+<tr><td><code>MAX_SECONDS</code></td><td>最长时间：3600。</td></tr>
 </tbody>
 </table>
 <h3><code>UIState</code></h3>
@@ -214,6 +229,7 @@
 <tr><td><code>get()</code><br /><code>isAvailable()</code></td><td>返回 API，以及是否已经可用。</td></tr>
 <tr><td><code>isInstalledOnServer()</code></td><td>服务器是否装有 EnderFrameLib、能否收到页面发送的内容。</td></tr>
 <tr><td><code>open(ui)</code><br /><code>hud(ui)</code></td><td>以界面或 HUD 显示页面。使用 <code>Ui.html(…)</code>。</td></tr>
+<tr><td><code>hud(ui, options)</code></td><td>同上，但显示在打开的界面前面，或只显示几秒（<code>HudOptions</code>）。</td></tr>
 <tr><td><code>find(sessionId)</code></td><td>该 ID 的已打开会话；没有时为 <code>null</code>。</td></tr>
 <tr><td><code>registerVariable(key, value)</code><br /><code>unregisterVariable(key)</code></td><td>所有页面都可以用 <code>{{@key}}</code> 显示的数值。</td></tr>
 <tr><td><code>showRecipes(item)</code></td><td>在 JEI、REI 或 EMI 中打开制作该物品的配方。返回是否已打开。</td></tr>

@@ -7,6 +7,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.CommandNode;
+import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.command.AddedCommands;
 import com.nishiyu.enderframelib.config.ServerSettings;
@@ -48,6 +49,8 @@ public class EnderFrameCommands {
     public static final int SURFACE_DEFAULT_HEIGHT = 384;
     static final int HUD_WIDTH = 1280;
     static final int HUD_HEIGHT = 720;
+    /** 秒数を書かなかった {@code /ef hud notice} の長さ。 */
+    private static final int NOTICE_SECONDS = 5;
     public static final int MIN_SIZE = 32;
     public static final int MAX_WIDTH = 3840;
     public static final int MAX_HEIGHT = 2160;
@@ -182,6 +185,17 @@ public class EnderFrameCommands {
                                         .executes(ctx -> setPlayerHud(ctx.getSource(), CommandArgs.targets(ctx), CommandArgs.uiId(ctx), ""))
                                         .then(Commands.argument("session_id", IdArgument.id())
                                                 .executes(ctx -> setPlayerHud(ctx.getSource(), CommandArgs.targets(ctx), CommandArgs.uiId(ctx), CommandArgs.str(ctx, "session_id"))))
+                                )
+                        )
+                )
+                // /ef hud notice <targets> <ui_id> [<seconds>]: 画面の手前に出て、時間で消える（EF14-3）
+                .then(Commands.literal("notice")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .then(Commands.argument("ui_id", ResourceLocationArgument.id())
+                                        .suggests(SUGGEST_DATAPACK_UIS)
+                                        .executes(ctx -> notice(ctx.getSource(), CommandArgs.targets(ctx), CommandArgs.uiId(ctx), NOTICE_SECONDS))
+                                        .then(Commands.argument("seconds", IntegerArgumentType.integer(1, HudOptions.MAX_SECONDS))
+                                                .executes(ctx -> notice(ctx.getSource(), CommandArgs.targets(ctx), CommandArgs.uiId(ctx), CommandArgs.num(ctx, "seconds"))))
                                 )
                         )
                 )
@@ -320,7 +334,7 @@ public class EnderFrameCommands {
 
     static int openInlineUi(CommandSourceStack source, Collection<ServerPlayer> targets, String html) {
         int opened = 0;
-        for (ServerPlayer player : targets) if (UiOpener.show(player, Ui.html(html), UiPlacement.SCREEN) != null) opened++;
+        for (ServerPlayer player : targets) if (UiOpener.open(player, Ui.html(html)) != null) opened++;
         return opened;
     }
 
@@ -328,6 +342,14 @@ public class EnderFrameCommands {
         int shown = show(source, targets, new Ui.Datapack(uiId.toString(), HUD_WIDTH, HUD_HEIGHT, customSessionId), UiOpener.nameOf("hud_", uiId), UiPlacement.HUD);
         if (shown < 0) return 0;
         Replies.done(source, "hud.set", uiId, shown);
+        return shown;
+    }
+
+    private static int notice(CommandSourceStack source, Collection<ServerPlayer> targets, ResourceLocation uiId, int seconds) {
+        Ui.Datapack ui = new Ui.Datapack(uiId.toString(), HUD_WIDTH, HUD_HEIGHT, null);
+        int shown = 0;
+        for (ServerPlayer player : targets) if (UiOpener.showHud(player, ui, UiOpener.UNNAMED_NOTICE, HudOptions.notice(seconds)) != null) shown++;
+        Replies.done(source, "hud.notice", uiId, seconds, shown);
         return shown;
     }
 
