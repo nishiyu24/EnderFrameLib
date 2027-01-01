@@ -13,6 +13,10 @@ import java.util.List;
  * <p>How big the screen looks decides how much is spent on it, not how far away it is. A large screen stays sharp in the distance. One
  * that looks small is repainted less often. One that looks too small to tell whether it is on (about 1 percent of the window height) has
  * faded into its block: its page is not drawn, not requested, and rests. Through a spyglass it is back.</p>
+ *
+ * <p>Players near a screen may see and use its page. If the block entity saves which page it shows, return {@code true} from
+ * {@code onlyOpCanSetNbt()}: a player in creative mode can write any data on an item, and would otherwise place a screen with the page of someone
+ * else. {@link com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity} does this.</p>
  */
 @ApiStatus.AvailableSince("1.1")
 public interface WebScreenBlockEntity {

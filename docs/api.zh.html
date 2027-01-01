@@ -448,7 +448,7 @@
 </tbody>
 </table>
 <h3><code>EnderScreenBlockEntity</code></h3>
-<p>该方块的方块实体。</p>
+<p>该方块的方块实体。只有创造模式的管理员才能连同物品附带的数据一起放置。</p>
 <table>
 <thead><tr><th>调用</th><th>作用</th></tr></thead>
 <tbody>
@@ -475,7 +475,7 @@
 </tbody>
 </table>
 <h3><code>WebScreenBlockEntity</code></h3>
-<p>供不继承 <code>EnderScreenBlockEntity</code> 的带屏幕方块实体实现。</p>
+<p>供不继承 <code>EnderScreenBlockEntity</code> 的带屏幕方块实体实现。如果会保存显示哪个页面，请只允许管理员连同物品数据一起放置（<code>onlyOpCanSetNbt</code>）。</p>
 <table>
 <thead><tr><th>调用</th><th>作用</th></tr></thead>
 <tbody>

@@ -21,6 +21,8 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~ \bextends AbstractContainerScreen< => extends com.nishiyu.enderframelib.mc.client.McContainerScreen<
 ~ \bextends SavedData\b => extends com.nishiyu.enderframelib.mc.McSavedData
 ~[EnderScreenBlockEntity] \bextends BlockEntity\b => extends McBlockEntity
+# 26 は、ブロックエンティティの種類に聞く（src/mc/26 の ScreenDataMixin）
+~[EnderScreenBlockEntity] ^ *@Override public final boolean onlyOpCanSetNbt\(\).*$ =>
 ~ (\S+)\.getDataStorage\(\)\.computeIfAbsent\( => com.nishiyu.enderframelib.mc.McSavedData.open($1.getDataStorage(), 
 
 # ワールド・プレイヤー
@@ -118,6 +120,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~[DisplayContent] \bBlockEntityType\.Builder\.of\((.+)\)\.build\(null\) => new BlockEntityType<>($1)
 ~[TestScreens] \bBlockEntityType\.Builder\.of\((.+)\)\.build\(null\) => new BlockEntityType<>($1)
 ~[TestScreens] \bBlockBehaviour\.Properties\.of\(\) => BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, SCREEN_ID))
+~[TestScreens] \bnew Item\.Properties\(\) => new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM, SCREEN_ID))
 ~[ScreenBlockBuilder] \bBlockEntityType\.Builder\.of\((.+)\)\.build\(null\) => new BlockEntityType<>($1)
 ~[DisplayContent] \bBlockBehaviour\.Properties\.of\(\) => BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, DISPLAY_BLOCK_ID))
 ~[DisplayContent] \bnew BlockItem\(DISPLAY_BLOCK, new Item\.Properties\(\)\) => new BlockItem(DISPLAY_BLOCK, item(DISPLAY_BLOCK_ID).useBlockDescriptionPrefix())

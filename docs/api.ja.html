@@ -448,7 +448,7 @@
 </tbody>
 </table>
 <h3><code>EnderScreenBlockEntity</code></h3>
-<p>そのブロックのブロックエンティティ。</p>
+<p>そのブロックのブロックエンティティ。アイテムに付いたデータごと置けるのは、クリエイティブの OP だけ。</p>
 <table>
 <thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
 <tbody>
@@ -475,7 +475,7 @@
 </tbody>
 </table>
 <h3><code>WebScreenBlockEntity</code></h3>
-<p><code>EnderScreenBlockEntity</code> を継承せずに、画面のあるブロックエンティティを作るときに実装する。</p>
+<p><code>EnderScreenBlockEntity</code> を継承せずに、画面のあるブロックエンティティを作るときに実装する。どのページを映すかを保存するなら、アイテムのデータごと置けるのを OP だけにする（<code>onlyOpCanSetNbt</code>）。</p>
 <table>
 <thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
 <tbody>

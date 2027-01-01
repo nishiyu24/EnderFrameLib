@@ -584,6 +584,13 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     // 保存・同期
     // ------------------------------------------------------------------
 
+    /**
+     * アイテムに書いてあるデータ（{@code block_entity_data}）は、OP が置いたときだけ受け入れる。データはどのページを映すかも決めるので、だれからでも
+     * 受け入れると、クリエイティブの人が、ほかの人のページを映す画面を作れる（EF1-16）。壊したアイテムに値を残すには、自分のデータコンポーネントを使う
+     * （{@code collectImplicitComponents}・{@code applyImplicitComponents}）。
+     */
+    @Override public final boolean onlyOpCanSetNbt() { return true; }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);

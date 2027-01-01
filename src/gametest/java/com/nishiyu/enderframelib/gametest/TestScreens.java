@@ -9,6 +9,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -33,6 +35,7 @@ public final class TestScreens {
             type = BlockEntityType.Builder.of(Screen::new, SCREEN).build(null);
             add.accept(SCREEN_ID, type);
         });
+        mod.entries(Registries.ITEM, add -> add.accept(SCREEN_ID, new BlockItem(SCREEN, new Item.Properties())));
     }
 
     /** {@code origin} を左下にして、{@code width}×{@code height} の画面を置く。ページはまだ映さない。 */

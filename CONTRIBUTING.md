@@ -161,6 +161,9 @@ Mixin を足したら、26 の一覧（`src/mc/26/resources/enderframelib.mixins
 - **ブロックの ID（`block:<ディメンション>/x,y,z`）は `Ui.Template.blockInstanceId` でだけ作る。** 同じディメンションの近くの
   プレイヤーにだけ許す。ワールドの画面に映っているほかのページは `PlacedScreens` が場所を覚え、距離は `ScreenReach` で測る。サーバーが
   見せた人は離れていても使える。
+- **アイテムのデータから、どのページを映すかを決めさせない。** クリエイティブの人は、好きなデータのアイテムを作れる。画面のブロックがアイテムの
+  データ（`block_entity_data`）を受け入れるのは、クリエイティブの OP が置いたときだけ（`EnderScreenBlockEntity#onlyOpCanSetNbt`。26.x はブロックエンティティの
+  種類に聞くので `ScreenDataMixin`。EF1-16）。
 - **テンプレートの状態は、サーバーが見せた閲覧者だけのもの。** ID を言い当てても、見ることも操作もできない。操作（`UiActionC2SPacket`）は、
   ページに書いてある動作か `onAction` に登録した動作だけを受け、値はクライアントが決めるので、受け手で信用しない。
 - **サーバーはページを文書として持たない**（`ArchitectureTest#theServerHoldsNoDocument`）。ページは文字列のまま扱い、動作の一覧は `PageText` が
