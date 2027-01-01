@@ -501,8 +501,8 @@
 <tr><td><code>hologram(id, hologram)</code><br /><code>removeHologram(id)</code><br /><code>clearHolograms()</code></td><td>空中に浮かぶページ。</td></tr>
 <tr><td><code>tooltip(id, items, page)</code><br /><code>removeTooltip(id)</code></td><td>アイテムのツールチップにするページ。</td></tr>
 <tr><td><code>drawPage(sessionId, widthBlocks, poseStack, buffer, packedLight)</code><br /><code>drawItem(stack, context, poseStack, buffer, packedLight, spec)</code></td><td>自分のレンダラーから描く。</td></tr>
-<tr><td><code>addItemSessionFinder(finder)</code><br /><code>removeItemSessionFinder(finder)</code></td><td>セッションの ID を独自のコンポーネントに持つアイテムから、ID を見つける。</td></tr>
-<tr><td><code>addItemCondition(condition)</code><br /><code>removeItemCondition(condition)</code></td><td>真の間だけ、アイテムのページを描く。</td></tr>
+<tr><td><code>addItemSessionFinder(finder)</code><br /><code>removeItemSessionFinder(finder)</code></td><td>セッションの ID を独自のコンポーネントに持つアイテムから、ID を見つける。例外を投げると、そのアイテムでは飛ばす。</td></tr>
+<tr><td><code>addItemCondition(condition)</code><br /><code>removeItemCondition(condition)</code></td><td>真の間だけ、アイテムのページを描く。例外を投げた条件は、真でないとする。</td></tr>
 </tbody>
 </table>
 <h3><code>EnderScreenRenderer</code></h3>

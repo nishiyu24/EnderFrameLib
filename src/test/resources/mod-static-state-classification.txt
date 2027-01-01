@@ -27,7 +27,7 @@ client/McFonts.java#cachedGetFontSetMethod | PURE_MEMO | 反射で 1 度引い�
 client/McFonts.java#cachedUniformFont | PROCESS_RESOURCE | 1 度作った既定の書体
 client/McHostFont.java#FONTS | PROCESS_RESOURCE | 書体の名前ごとの字の送り幅の表（資源の再読み込みで捨てる。M6f-7F）
 client/PageExtensions.java#ADDED | HOST_CONFIG | ほかの MOD がページに足した、エンジンの拡張（足す・外す。EF8-4）
-client/PageRequests.java#WAITING | CLIENT_STATE | 面が頼んで、答えを待っているページ（2 秒で消え、ワールドを離れると空にする）
+client/PageRequests.java#WAITING | CLIENT_STATE | 面が頼んで、答えを待っているページ（2 秒で消える。長すぎて頼めない ID は残す。ワールドを離れると空にする）
 client/PageScripting.java#game | HOST_CONFIG | ページの <script> の実行系と、ページが残した値の置き場（起動で 1 度決める。EF12-3）
 client/ServerLink.java#sender | HOST_CONFIG | パケットを送る口（テストが差し替える）
 client/ServerLink.java#told | CLIENT_STATE | EnderFrameLib の無いサーバーだと、この接続でもう知らせたか（ワールドを離れると戻す。EF10-1）

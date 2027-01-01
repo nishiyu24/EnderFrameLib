@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.LoggedLines;
 import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.client.gui.EnderScreenDelegate;
@@ -14,12 +15,14 @@ import com.nishiyu.enderframelib.client.gui.InvisibleInputScreen;
 import com.nishiyu.enderframelib.client.renderer.SurfaceRenderer;
 import com.nishiyu.enderframelib.client.renderer.HudList;
 import com.nishiyu.enderframelib.client.renderer.WebHudRenderer;
+import com.nishiyu.enderframelib.network.RequestUiC2SPacket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -110,6 +113,30 @@ class SessionOpenersTest {
             FromServer.page(ID, "<p>x</p>", 200, 100);
             assertNotNull(SurfaceRenderer.open(ID));
             assertNotNull(HudList.open(ID), "頭に着けたアイテムの画面");
+        } finally {
+            ServerLink.use(null);
+        }
+    }
+
+    @Test
+    @DisplayName("1 つのパケットに書けない長さの ID は頼まない（書くと切断される）。知らせるのは、ワールドを離れるまで 1 度だけ（EF1-17）")
+    void anIdTooLongToSendIsNotAskedFor() {
+        List<CustomPacketPayload> sent = new ArrayList<>();
+        ServerLink.use(sent::add);
+        String tooLong = "x".repeat(257), longest = "y".repeat(256);
+        Runnable tenMinutes = () -> {
+            for (int second = 0; second < 600; second++) PageRequests.ask(tooLong, null, second * 1000.0);
+        };
+        try {
+            List<String> logged = LoggedLines.during(tenMinutes);
+            assertEquals(List.of(), sent);
+            assertEquals(1, logged.size(), () -> "1 度だけ: " + logged);
+            PageRequests.clear();
+            assertEquals(1, LoggedLines.during(tenMinutes).size(), "次のワールドでは、また知らせる");
+
+            assertNull(HudList.open(tooLong), "頭に着けたアイテムの画面");
+            assertNull(SurfaceRenderer.open(longest));
+            assertEquals(List.of(new RequestUiC2SPacket(longest)), sent, "書ける長さなら頼む");
         } finally {
             ServerLink.use(null);
         }

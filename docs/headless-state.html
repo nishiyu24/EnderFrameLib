@@ -217,11 +217,15 @@ distance, however big it looks. It stays in the dimension the player is in when 
 <code>Hologram.in(Level.NETHER)</code>. In every other dimension it is neither drawn nor clicked, and it is back when the player
 returns. When a player changes dimension or respawns, the server closes the pages that belong to a place there; HUDs and pages you
 showed to the player stay open.</p>
-<p>An item shows the page named by the <code>SessionId</code> in its <code>CustomData</code>, which <code>createStack</code> writes. If your
-item keeps the id somewhere else, tell <code>Surfaces</code> how to find it. Several mods can add their own finders and conditions:</p>
+<p>An item shows the page named by the <code>SessionId</code> in its <code>CustomData</code>, which <code>createStack</code> writes. The page of
+the item on the head of the player is shown as a HUD. Nothing else in the <code>CustomData</code> is read. If your item keeps the id somewhere
+else, tell <code>Surfaces</code> how to find it. Several mods can add their own finders and conditions:</p>
 <pre><code class="language-java">Surfaces.addItemSessionFinder(stack -&gt; stack.get(MyComponents.PAGE)); // null: not my item
 Surfaces.addItemCondition(stack -&gt; inRange(stack));                    // drawn only while every condition is true
 </code></pre>
+<p>Both are asked about every item that is drawn, in every frame, and also about items of other mods. Anybody in creative mode can write any data on
+an item, so do not trust what you read from it. When a finder throws, the next one is asked; when a condition throws, no page is drawn on that item.
+The exception is logged once. A page with an id of more than 256 characters is never requested from the server.</p>
 <h3>From your own renderer</h3>
 <p>To draw more than the page on a block, extend <code>EnderScreenRenderer</code> and register it yourself instead of calling
 <code>Surfaces.block</code>. <code>render</code> is called for every block of the screen, and also from behind;

@@ -164,6 +164,10 @@ Mixin を足したら、26 の一覧（`src/mc/26/resources/enderframelib.mixins
 - **アイテムのデータから、どのページを映すかを決めさせない。** クリエイティブの人は、好きなデータのアイテムを作れる。画面のブロックがアイテムの
   データ（`block_entity_data`）を受け入れるのは、クリエイティブの OP が置いたときだけ（`EnderScreenBlockEntity#onlyOpCanSetNbt`。26.x はブロックエンティティの
   種類に聞くので `ScreenDataMixin`。EF1-16）。
+- **クライアントも、アイテムのデータを信用しない。** 頭に着けたアイテムと描くアイテムは毎フレーム読むので、例外を 1 つ通すとゲームが落ち、着けている
+  間は入り直しても落ちる（EF1-17）。読むのは `SessionId` だけ（`ItemSessions`）。ほかの MOD が足した関数の例外は、その場で受け止めて 1 度だけ記録する。
+- **サーバーへ送る前に、書ける長さかを確かめる**（`RequestUiC2SPacket#fits`・`UiActionC2SPacket#fits`。見るのは `ServerLink#send`）。書けないものを書くと、
+  例外で接続が切れる。
 - **テンプレートの状態は、サーバーが見せた閲覧者だけのもの。** ID を言い当てても、見ることも操作もできない。操作（`UiActionC2SPacket`）は、
   ページに書いてある動作か `onAction` に登録した動作だけを受け、値はクライアントが決めるので、受け手で信用しない。
 - **サーバーはページを文書として持たない**（`ArchitectureTest#theServerHoldsNoDocument`）。ページは文字列のまま扱い、動作の一覧は `PageText` が

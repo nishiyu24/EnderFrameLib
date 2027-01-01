@@ -501,8 +501,8 @@
 <tr><td><code>hologram(id, hologram)</code><br /><code>removeHologram(id)</code><br /><code>clearHolograms()</code></td><td>A page in the air.</td></tr>
 <tr><td><code>tooltip(id, items, page)</code><br /><code>removeTooltip(id)</code></td><td>A page as the tooltip of items.</td></tr>
 <tr><td><code>drawPage(sessionId, widthBlocks, poseStack, buffer, packedLight)</code><br /><code>drawItem(stack, context, poseStack, buffer, packedLight, spec)</code></td><td>Draws from a renderer of your own.</td></tr>
-<tr><td><code>addItemSessionFinder(finder)</code><br /><code>removeItemSessionFinder(finder)</code></td><td>Finds the session of an item that keeps it in a component of its own.</td></tr>
-<tr><td><code>addItemCondition(condition)</code><br /><code>removeItemCondition(condition)</code></td><td>Draws pages on items only while it is true.</td></tr>
+<tr><td><code>addItemSessionFinder(finder)</code><br /><code>removeItemSessionFinder(finder)</code></td><td>Finds the session of an item that keeps it in a component of its own. A finder that throws is skipped for that item.</td></tr>
+<tr><td><code>addItemCondition(condition)</code><br /><code>removeItemCondition(condition)</code></td><td>Draws pages on items only while it is true. A condition that throws is not true.</td></tr>
 </tbody>
 </table>
 <h3><code>EnderScreenRenderer</code></h3>

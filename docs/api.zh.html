@@ -501,8 +501,8 @@
 <tr><td><code>hologram(id, hologram)</code><br /><code>removeHologram(id)</code><br /><code>clearHolograms()</code></td><td>悬浮在空中的页面。</td></tr>
 <tr><td><code>tooltip(id, items, page)</code><br /><code>removeTooltip(id)</code></td><td>作为物品提示框的页面。</td></tr>
 <tr><td><code>drawPage(sessionId, widthBlocks, poseStack, buffer, packedLight)</code><br /><code>drawItem(stack, context, poseStack, buffer, packedLight, spec)</code></td><td>从自己的渲染器中绘制。</td></tr>
-<tr><td><code>addItemSessionFinder(finder)</code><br /><code>removeItemSessionFinder(finder)</code></td><td>从把会话 ID 存放在自定义组件中的物品找到该 ID。</td></tr>
-<tr><td><code>addItemCondition(condition)</code><br /><code>removeItemCondition(condition)</code></td><td>仅在条件为真时绘制物品上的页面。</td></tr>
+<tr><td><code>addItemSessionFinder(finder)</code><br /><code>removeItemSessionFinder(finder)</code></td><td>从把会话 ID 存放在自定义组件中的物品找到该 ID。抛出异常时，对该物品跳过此查找器。</td></tr>
+<tr><td><code>addItemCondition(condition)</code><br /><code>removeItemCondition(condition)</code></td><td>仅在条件为真时绘制物品上的页面。抛出异常的条件视为不为真。</td></tr>
 </tbody>
 </table>
 <h3><code>EnderScreenRenderer</code></h3>

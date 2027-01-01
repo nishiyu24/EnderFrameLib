@@ -26,10 +26,15 @@ public final class PageRequests {
     private PageRequests() {}
 
     /** ページを頼む（描くたびに呼ぶ。答えを待っている間は送らない）。{@code blocks} は映す面（決まった大きさが無ければ null）。 */
-    public static void ask(String id, @Nullable Blocks blocks) {
-        double now = ClientFrameClock.now();
+    public static void ask(String id, @Nullable Blocks blocks) { ask(id, blocks, ClientFrameClock.now()); }
+
+    static void ask(String id, @Nullable Blocks blocks, double now) {
         WAITING.values().removeIf(r -> now - r.at > INTERVAL_MS);
-        if (WAITING.putIfAbsent(id, new Request(now, blocks)) == null) ServerLink.send(new RequestUiC2SPacket(id));
+        if (WAITING.containsKey(id)) return;
+        RequestUiC2SPacket packet = new RequestUiC2SPacket(id);
+        // 長すぎる ID は、待っても送れない。ワールドを離れるまで覚えておき、断ったことを何度も書かない
+        WAITING.put(id, new Request(packet.fits() ? now : Double.POSITIVE_INFINITY, blocks));
+        ServerLink.send(packet);
     }
 
     /** ページ {@code id} を頼んだ面（頼んでいない・決まった大きさが無いなら null）。 */

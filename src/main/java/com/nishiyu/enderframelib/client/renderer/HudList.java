@@ -151,9 +151,7 @@ public final class HudList {
     /** 頭に着けたアイテムの HUD のセッション（無ければ null）。 */
     private static @Nullable String worn(Minecraft mc) {
         ItemStack head = mc.player.getItemBySlot(EquipmentSlot.HEAD);
-        if (head.isEmpty() || !ItemSessions.mayShow(mc, head)) return null;
-        String id = ItemSessions.sessionOf(head);
-        return id == null || id.isEmpty() ? null : id;
+        return head.isEmpty() || !ItemSessions.mayShow(mc, head) ? null : ItemSessions.sessionOf(head);
     }
 
     /**

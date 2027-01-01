@@ -11,8 +11,13 @@ public record RequestUiC2SPacket(String instanceId) implements CustomPacketPaylo
 
     public static final Type<RequestUiC2SPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("enderframelib", "request_ui"));
 
+    private static final int MAX_ID = 256;
+
     public static final StreamCodec<FriendlyByteBuf, RequestUiC2SPacket> STREAM_CODEC = StreamCodec.of(
-            (buf, packet) -> buf.writeUtf(packet.instanceId, 256), buf -> new RequestUiC2SPacket(buf.readUtf(256)));
+            (buf, packet) -> buf.writeUtf(packet.instanceId, MAX_ID), buf -> new RequestUiC2SPacket(buf.readUtf(MAX_ID)));
+
+    /** 書ける長さか（書けないものを書くと、例外で接続が切れる）。ID は、アイテムのデータなど、だれでも書ける所からも来る。 */
+    public boolean fits() { return instanceId.length() <= MAX_ID; }
 
     @Override
     public @NotNull Type<? extends CustomPacketPayload> type() {

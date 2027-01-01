@@ -2,6 +2,7 @@ package com.nishiyu.enderframelib.client;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.loader.client.ServerConnection;
+import com.nishiyu.enderframelib.network.RequestUiC2SPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import org.jetbrains.annotations.Nullable;
@@ -24,11 +25,16 @@ public final class ServerLink {
     /** 送る所を替える（{@code null} で既定に戻す）。 */
     public static void use(@Nullable Consumer<CustomPacketPayload> replacement) { sender = replacement != null ? replacement : ServerLink::toConnection; }
 
-    /** どのスレッドからでもよい。送るのは Minecraft のスレッド（M3f-9b。決定 CE ④）。1 つのパケットに書けない長さの操作は送らない。 */
+    /** どのスレッドからでもよい。送るのは Minecraft のスレッド（M3f-9b。決定 CE ④）。1 つのパケットに書けない長さの操作と ID は送らない。 */
     public static void send(CustomPacketPayload packet) {
         if (packet instanceof UiActionC2SPacket action && !action.fits()) {
             EnderFrameLib.LOGGER.warn("[EnderFrameLib] the action '{}' of UI '{}' is too long to send ({} characters)",
                     action.action(), action.instanceId(), action.value().length());
+            return;
+        }
+        if (packet instanceof RequestUiC2SPacket page && !page.fits()) {
+            EnderFrameLib.LOGGER.warn("[EnderFrameLib] the id of a page is too long to ask the server for it ({} characters): {}...",
+                    page.instanceId().length(), page.instanceId().substring(0, 64));
             return;
         }
         ClientLogicThreads.toGame(() -> sender.accept(packet));

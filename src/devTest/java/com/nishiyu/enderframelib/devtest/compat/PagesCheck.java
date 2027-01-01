@@ -77,6 +77,7 @@ final class PagesCheck {
         debugText();
         update();
         item();
+        worn();
         settings();
         drawn();
         world();
@@ -474,6 +475,28 @@ final class PagesCheck {
         say(before == 0 && found > 500, "手に持ったアイテムに、探し方を足すと映る（%d → %d 画素）", before, found);
         server(p -> EnderFrameAPI.get().hideSurface(p, Ui.template("pages:held").instance("pages:held")));
         command("item replace entity @a weapon.mainhand with minecraft:air");
+    }
+
+    /**
+     * 頭に着けたアイテムのページが HUD に映り、細工したデータと、例外を投げる探し方では落ちない（EF1-17）。単体試験の JVM では本物のアイテムを
+     * 作れないので、アイテムのデータから HUD までのつながりは、ここでだけ見る。
+     */
+    private static void worn() {
+        String helmet = "item replace entity @a armor.head with minecraft:leather_helmet[custom_data=%s]";
+        Function<ItemStack, String> failing = stack -> { throw new IllegalStateException("compat check"); };
+        command(helmet.formatted("{IPAddress:\"x\",NetworkId:\"y\"}"));
+        int forged = held();
+        doing(() -> Surfaces.addItemSessionFinder(failing));
+        server(p -> EnderFrameAPI.get().showSurface(p, Ui.template("pages:held").instance("pages:held"), 512, 384));
+        command(helmet.formatted("{SessionId:\"pages:held\"}"));
+        until(() -> open("pages:held"), 5000);
+        int shown = held();
+        shot("worn");
+        doing(() -> Surfaces.removeItemSessionFinder(failing));
+        command("item replace entity @a armor.head with minecraft:air");
+        int off = held();
+        say(forged == 0 && shown > 500 && off == 0, "頭に着けたアイテムのページが HUD に映り、細工したデータでは何も映らない（細工 %d・映る %d・外す %d 画素）", forged, shown, off);
+        server(p -> EnderFrameAPI.get().hideSurface(p, Ui.template("pages:held").instance("pages:held")));
     }
 
     private static void settings() {

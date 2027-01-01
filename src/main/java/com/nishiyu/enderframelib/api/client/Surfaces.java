@@ -122,7 +122,8 @@ public final class Surfaces {
     /**
      * Adds a way to find the session of an item, for mods that keep it in their own data component. Finders are asked in the
      * order they were added; the first answer that is not {@code null} is used. It is called for every item that is
-     * drawn, so it must be fast.
+     * drawn and for the item on the head of the player, in every frame, so it must be fast. A finder that throws is skipped for that item,
+     * and the exception is logged once.
      */
     public static void addItemSessionFinder(Function<ItemStack, @Nullable String> finder) {
         ClientSupport.get().addItemSessionFinder(finder);
@@ -132,7 +133,10 @@ public final class Surfaces {
         ClientSupport.get().removeItemSessionFinder(finder);
     }
 
-    /** Adds a condition for drawing pages on items (such as a router in range). A page is drawn while every condition is true. */
+    /**
+     * Adds a condition for drawing pages on items (such as a router in range). A page is drawn while every condition is true. A
+     * condition that throws is not true, and the exception is logged once.
+     */
     public static void addItemCondition(Predicate<ItemStack> condition) {
         ClientSupport.get().addItemCondition(condition);
     }

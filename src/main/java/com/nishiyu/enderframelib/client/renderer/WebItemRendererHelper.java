@@ -89,7 +89,7 @@ public class WebItemRendererHelper {
         if (!ItemSessions.mayShow(mc, stack)) return false;
 
         String sessionId = ItemSessions.sessionOf(stack);
-        if (sessionId == null || sessionId.isEmpty()) return false;
+        if (sessionId == null) return false;
 
         SessionContext session = SurfaceRenderer.open(sessionId);
         // レイアウトの画面サイズはセッションを読み込んだときの解像度
@@ -145,7 +145,7 @@ public class WebItemRendererHelper {
         if (spec == null) return;
 
         String sessionId = ItemSessions.sessionOf(stack);
-        if (sessionId == null || sessionId.isEmpty()) return;
+        if (sessionId == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (!ItemSessions.mayShow(mc, stack)) return;
 

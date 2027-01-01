@@ -1913,3 +1913,46 @@ AI のツール（[EF13-8](#ef13-8)）にも、同じ内訳を返すツールを
 - `test` 1,419 件・`devtoolsTest` 290 件、失敗 0。`scripts/check.sh --mc` を 26.1.2・26.2・1.21.1 の順に 1 つずつ流し、全て exit 0。GameTest は 1.21.1 で 97 件、26.1.2 と 26.2 で 83 件ずつ。配布 JAR、DevTools を足した形、KubeJS つき、サンプルの MOD の起動も全て合。
 - 26.3 は `check.sh` が飛ばすので、公開前のエンジンで GameTest だけを流した。83 件のうち 82 件が合で、この件の 2 件も合。落ちた 1 件は [EF2-22](#ef2-22) の試験で、Minecraft 26.3 が保存の名前を変えたため（[EF7-3](../MOD_IMPROVEMENT_PLAN.md#ef7-3) に残した）。
 - 実機のクライアントは起動していない。クライアントのコードは変えておらず、データを受け入れるかはサーバーだけが決める。
+
+<a id="ef1-17"></a>
+
+### EF1-17　頭に着けたアイテムのデータで、ゲームが落ちないようにする ★
+
+**今**　クライアントは、頭に着けたアイテムの `custom_data` から `SessionId`・`IPAddress`・`NetworkId` を毎フレーム読む（`HudList#worn` → `ItemSessions#sessionOf`）。ページを使う MOD が無くても動き、例外を受け止める所が無い。
+
+- `NetworkId` が UUID の形でないと、`CompoundTag#getUUID` が例外を投げる（再現。この呼び出しだけ）。そのままフレームの処理の外へ抜けるので、ゲームが落ち、着けている間は入り直しても落ちる見込み（確認。ゲームの中では試していない）。例: `/give @s leather_helmet[custom_data={IPAddress:"x",NetworkId:"y"}]`。
+- `SessionId` が 256 字を超えると、要求のパケットを書けず、サーバーから切断される（報告）。
+- ほかの MOD が `Surfaces.addItemSessionFinder`・`addItemCondition` で足した関数の例外も、同じ所で抜ける（確認）。
+
+**直し方の案**　手引きに無い `IPAddress`・`NetworkId`・`RouterPos` を読むのをやめる（使っている MOD があるかを、先に確かめる）。ID は形と長さを確かめてから使う。足された関数の例外は「無い」として扱い、1 度だけ記録する。
+
+**終わりの条件**　上の 3 つの形のデータで、例外が抜けず、長い ID を送らない試験が通る。
+
+**結果（2027-01-02）**　どんなデータのアイテムを頭に着けても、ゲームは落ちず、切断もされない。アイテムのデータから読むのは、手引きに書いてある `SessionId` だけにした。
+
+3 つとも、見込みのとおりに起きた（再現）。1 つ目はゲームの中でも見た。`{IPAddress:"x",NetworkId:"y"}` と書いた兜を着けた次のフレームで、`HudList#worn` から例外が抜けてゲームが落ちた。
+
+- **データの読み方**（`ItemSessions`）　`IPAddress`・`NetworkId`・`RouterPos`・`RouterDim`・`RouterRange` を読むのをやめた。初めのコミットから有り、MOD を作る人向けの手引きには無い（昔の試験の手順書に、`RouterPos` が 1 行あっただけ）。作者の手元のほかの MOD を調べると、同じ名前の値を書く MOD が 1 つあったが、今は前の版のこの MOD に固定していて、つなぐコードもビルドから外してある。新しい版に上げるときは、`Surfaces.addItemSessionFinder` と `addItemCondition` で足す。
+- **ほかの MOD の関数**　例外を投げた探し方は、そのアイテムを知らないものとして、次の探し方に聞く。例外を投げた条件は、真でないとして映さない。どちらも、関数の型の名前（どの MOD かが分かる）と例外を 1 度だけログに書く。別の版用に組んだ MOD の `LinkageError` も受け止める。
+- **長い ID**　256 字を超える ID は頼まない（`RequestUiC2SPacket#fits`。見るのは、送る口の `ServerLink#send`）。アイテムだけでなく、ワールドの画面・ホログラム・`Surfaces.drawPage` にも効く。同じ ID については、ワールドを離れるまで 1 度だけログに書く。
+- **案と違う所**　ID の形（使える字）は確かめない。データパックのページと、クライアントの MOD が開いたページの ID は、今はどの字でもよいので、形で断ると、映っていたページが映らなくなる。知らない ID は、今までどおりサーバーが断る。
+- **破壊的変更**　上の 5 つの鍵でページを映していた MOD は、自分で探し方と条件を足す。
+- **見つけて、分けたもの**　地図に重ねる面とアイテムの `drawPage` の条件の例外は [EF1-18](../MOD_IMPROVEMENT_PLAN.md#ef1-18) に足した。長いチャンネルの名前と画像の名前でも切断されるはずなので、計画書の 3.2 に書いた。
+
+**見張り**
+
+| 試験 | 見ること |
+| --- | --- |
+| `ItemSessionsTest#onlyTheSessionIdIsReadFromTheData` | UUID の形でない `NetworkId`・文字列でない `SessionId`・空の ID で例外が出ず、何も映さない |
+| `ItemSessionsTest#aFinderThatFailsDoesNotKnowTheItem`・`#aConditionThatFailsDoesNotHold` | 例外を投げる関数を 60 フレーム呼んでも抜けず、ほかの MOD の探し方に聞き、記録は 1 度だけ |
+| `SessionOpenersTest#anIdTooLongToSendIsNotAskedFor` | 257 字の ID を 10 分描いても 1 つも送らず、記録は 1 度だけ。256 字なら頼む |
+| `PacketWireTest#aRequestKnowsWhetherItCanBeWritten` | `fits` の答えが、本当に書けるかと合う |
+| 実機のスクリプト `pages` の `worn` | 本物の兜で、細工したデータでは何も映らず、`SessionId` のページは HUD に映る（単体試験の JVM では、本物のアイテムを作れない） |
+
+ログの行を数える補助 `LoggedLines` を足した（[EF1-18](../MOD_IMPROVEMENT_PLAN.md#ef1-18)・[EF1-20](../MOD_IMPROVEMENT_PLAN.md#ef1-20) の「1 度だけ記録する」も、これで見られる）。
+
+**検査（2027-01-02）**
+
+- 直す前のコードで、5 件とも狙った理由で落ちた（`NetworkId` は `Expected UUID-Tag to be of type INT[], but found STRING`、関数の例外はそのまま抜け、257 字の ID は送られた）。実機の `worn` も、直す前のコードではゲームが落ちた。書けないパケットで切断されることは、Minecraft のソース（`PacketEncoder`・`Connection#exceptionCaught`）で見た。本物のサーバーにはつないでいない。
+- `test` 1,424 件・`devtoolsTest` 290 件、失敗 0。`scripts/check.sh --mc` を 1.21.1・26.1.2・26.2 の順に 1 つずつ流し、全て exit 0。GameTest は 1.21.1 で 97 件、26.1.2 と 26.2 で 83 件ずつ。配布 JAR、DevTools を足した形、KubeJS つき、サンプルの MOD の起動も全て合。26.3 は決まりどおり流していない。
+- 実機: 1.21.1 で `pages` の 54 項目、否 0。26.1.2 では合が 50、否が 4。この件の項目は合で、4 件はどれも [EF7-3](../MOD_IMPROVEMENT_PLAN.md#ef7-3) の「まだの機能」（アイテムの絵と、手に持ったアイテムのページ）。

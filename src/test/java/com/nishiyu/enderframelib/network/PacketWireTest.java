@@ -14,6 +14,7 @@ import com.nishiyu.enderframelib.config.ServerSettings;
 import com.nishiyu.enderframelib.config.TestServerSettings;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
+import io.netty.handler.codec.EncoderException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -155,6 +156,16 @@ class PacketWireTest {
             assertThrows(DecoderException.class, () -> WireTags.read(buf, WireLimit.TO_CLIENT), "type " + type);
             buf.release();
         }
+    }
+
+    @Test
+    @DisplayName("ページを頼むパケットは、書ける長さかを先に答える（書けないものを書くと切断される。EF1-17）")
+    void aRequestKnowsWhetherItCanBeWritten() {
+        RequestUiC2SPacket longest = new RequestUiC2SPacket("あ".repeat(256)), tooLong = new RequestUiC2SPacket("x".repeat(257));
+        assertTrue(longest.fits());
+        assertEquals(longest, roundTrip(RequestUiC2SPacket.STREAM_CODEC, longest));
+        assertThrows(EncoderException.class, () -> roundTrip(RequestUiC2SPacket.STREAM_CODEC, tooLong));
+        assertFalse(tooLong.fits());
     }
 
     @Test
