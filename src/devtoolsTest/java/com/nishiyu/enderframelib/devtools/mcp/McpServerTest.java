@@ -110,6 +110,24 @@ class McpServerTest {
     }
 
     @Test
+    @DisplayName("手引きは、ゲームが無くても、全文か 1 つの節で読める。無い節は、ある節の名前と一緒に断る（EF13-6）")
+    void theGuideNeedsNoGame() throws Exception {
+        String whole = Files.readString(Path.of("docs/ai-guide.md"));
+        assertEquals(whole.replace("\r\n", "\n"), McpMain.read(GuideTool.FILE).replace("\r\n", "\n"), "JAR に入る物");
+        GuideTool guide = new GuideTool(whole, new GameLink(Path.of("build", "no-such-game"), "9.9")::call);
+        assertEquals(whole, text(guide.call("guide", Map.of())));
+        String css = text(guide.call("guide", Map.of("part", "css")));
+        assertTrue(css.startsWith("## CSS\n") && css.contains("`scroll-snap-type`") && !css.contains("\n## "), css);
+        JsonObject no = JsonParser.parseString(guide.call("guide", Map.of("part", "cooking"))).getAsJsonObject();
+        assertTrue(no.get("isError").getAsBoolean() && no.toString().contains("Rules, Files, "), no.toString());
+        assertThrows(GameLink.NoGame.class, () -> guide.call("pages", Map.of()));
+        Map<?, ?> tool = (Map<?, ?>) ((List<?>) McpMain.tools().get("tools")).stream().filter(t -> ((Map<?, ?>) t).get("name").equals("guide")).findFirst().orElseThrow();
+        assertEquals(guide.names(), ((Map<?, ?>) ((Map<?, ?>) ((Map<?, ?>) tool.get("inputSchema")).get("properties")).get("part")).get("enum"), "一覧に書いた節の名前");
+    }
+
+    private static String text(String answer) { return JsonParser.parseString(answer).getAsJsonObject().getAsJsonArray("content").get(0).getAsJsonObject().get("text").getAsString(); }
+
+    @Test
     @DisplayName("取り消された要求には、もう何も送らない")
     void cancelled() throws Exception {
         CountDownLatch read = new CountDownLatch(1);

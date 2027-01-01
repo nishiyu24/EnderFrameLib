@@ -130,6 +130,16 @@ Mixin を足したら、26 の一覧（`src/mc/26/resources/enderframelib.mixins
 - **待つ時間に頼らない。** 時刻は引数で渡して進め、`sleep` で間に合わせない。たまに落ちる試験は、待ちを伸ばさずに原因を直す。
 - パネルにボタンを足したら、押す試験も足す（無ければ `DevPanelTest#everyButtonIsPressedByATest` か `PanelActionsTest#everyButtonDoesSomething` が落ちる）。
 
+## 手引き
+
+`docs/` の手引きのうち、使い始め・よくある作り方・API の一覧は、英語（`x.html`）・日本語（`x.ja.html`）・中国語（`x.zh.html`）の 3 つを一緒に直す。ずれは試験が見つける。
+
+- **公開の口（`api/`）を足す・変える・消すときは、`docs/api.html` と 2 つの訳も直す**（`ApiListTest`）。外から使わない口には `@ApiStatus.Internal` を付ける。
+- **例のコードは、そのままコピーして動く形で書く。** Java の例は `GuideCodeTest` が全て組み、よくある作り方と AI 用の手引きのページは `GuidePagesTest` が開いて使う。大きさは、例の Java が決めるものと同じにする。
+- **AI 用の手引き（`docs/ai-guide.md`）は、英語の 1 ファイル。** ビルドのときに DevTools の JAR に入り、AI のツール `guide` が返す。使えない CSS の一覧はエンジンの版で変わるので、`AiGuideTest` が固定したエンジンと比べる。
+  節（`## `）を足す・名前を変えるときは、`mcp/tools.json` の `guide` も直す。
+- 新しい HTML のページは `scripts/docs-site/site.json` にも足す（無いとサイトの生成が止まる）。
+
 ## セキュリティ
 
 このライブラリはクライアントから文字列を受け取ってサーバー側で解釈する。

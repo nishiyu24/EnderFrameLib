@@ -339,10 +339,11 @@ def ai_refuses(server):
         link.unlink(missing_ok=True) # 前に落ちた起動の残り
         say(until(lambda: link.is_file() and inside() or not client.alive(), 240) and client.alive(), 'AI のツール: 起動の引数でつなげるようになり、サーバーに入れる')
         time.sleep(2)
-        names = [t['name'] for t in json.loads((ROOT / 'src/devtools/resources/assets/enderframelib_devtools/mcp/tools.json').read_text('utf-8'))['tools']]
+        names = [t['name'] for t in json.loads((ROOT / 'src/devtools/resources/assets/enderframelib_devtools/mcp/tools.json').read_text('utf-8'))['tools'] if t['name'] != 'guide']
         given = ask_as_ai(game, *names)
         print('   ', given[0][1], flush=True)
         say(len(given) == len(names) and all(wrong and 'do not work on servers' in text for wrong, text in given), f'AI のツール: ほかの人のサーバーでは、{len(names)} 個とも断る')
+        say(not ask_as_ai(game, 'guide')[0][0], 'AI のツール: 手引きだけは、サーバーでも読める（ゲームには頼まない）')
         rcon('kick Dev')
         say(until(lambda: not ask_as_ai(game, 'pages')[0][0], 20), 'AI のツール: サーバーを出ると動く')
         print('   ', ask_as_ai(game, 'pages')[0][1].splitlines()[0], flush=True)

@@ -2,23 +2,14 @@ package com.nishiyu.enderframelib;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import javax.tools.DiagnosticCollector;
-import javax.tools.JavaCompiler;
-import javax.tools.JavaFileObject;
-import javax.tools.StandardJavaFileManager;
-import javax.tools.ToolProvider;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -279,75 +270,23 @@ class ThirdPartyModCompileTest {
             }
             """;
 
-    private static Path modJar;
-    private static String pom;
-    private static Map<String, Path> inputs;
+    private static ThirdPartyCompiler compiler;
 
     @TempDir
     Path tmp;
 
     @BeforeAll
-    static void readTheBuild() throws IOException {
-        String jar = System.getProperty("modjar.path"), in = System.getProperty("modjar.inputs"), pomPath = System.getProperty("modpom.path");
-        assertNotNull(jar, "modjar.path が無い（build.gradle の test が渡す）");
-        assertNotNull(pomPath, "modpom.path が無い");
-        modJar = Path.of(jar);
-        pom = Files.readString(Path.of(pomPath));
-        inputs = new TreeMap<>();
-        for (String item : in.split("\\|")) {
-            int eq = item.indexOf('=');
-            inputs.put(item.substring(0, eq), Path.of(item.substring(eq + 1)));
-        }
-    }
-
-    /** POM がコンパイルの範囲で名指すエンジンの成果物（座標 → 内包の入力の JAR）。 */
-    private static List<Path> engineJarsThePomNames() {
-        List<Path> jars = new ArrayList<>();
-        Matcher m = Pattern.compile("<dependency>\\s*<groupId>io\\.github\\.bulixengine</groupId>\\s*<artifactId>([^<]+)</artifactId>\\s*"
-                + "<version>([^<]+)</version>\\s*<scope>compile</scope>").matcher(pom);
-        while (m.find()) {
-            Path jar = inputs.get("io.github.bulixengine:" + m.group(1) + ":" + m.group(2));
-            assertNotNull(jar, "POM の " + m.group(1) + ":" + m.group(2) + " が内包した版と違う: " + inputs.keySet());
-            jars.add(jar);
-        }
-        return jars;
-    }
-
-    /** Minecraft・NeoForge とその依存（試験の JVM のクラスパスの JAR から、エンジンを除く。この MOD のクラスは JAR ではなくフォルダにある）。 */
-    private static List<Path> minecraftJars() {
-        List<Path> jars = new ArrayList<>();
-        for (String entry : System.getProperty("java.class.path").split(Pattern.quote(java.io.File.pathSeparator))) {
-            Path path = Path.of(entry);
-            String name = path.getFileName().toString();
-            if (name.endsWith(".jar") && !name.startsWith("bulix-") && !path.equals(modJar)) jars.add(path);
-        }
-        return jars;
-    }
+    static void readTheBuild() throws IOException { compiler = new ThirdPartyCompiler(); }
 
     private List<String> compile(String type, String code, List<Path> classpath) throws IOException {
-        Path src = tmp.resolve("src/example/thirdparty/" + type + ".java");
-        Files.createDirectories(src.getParent());
-        Files.writeString(src, code);
-        Path out = Files.createDirectories(tmp.resolve("out"));
-        JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
-        DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
-        try (StandardJavaFileManager files = javac.getStandardFileManager(diagnostics, null, null)) {
-            List<String> options = List.of("-proc:none", "-d", out.toString(), "-classpath",
-                    String.join(java.io.File.pathSeparator, classpath.stream().map(Path::toString).toList()));
-            javac.getTask(null, files, diagnostics, options, null, files.getJavaFileObjects(src)).call();
-        }
-        List<String> errors = new ArrayList<>();
-        diagnostics.getDiagnostics().stream().filter(d -> d.getKind() == javax.tools.Diagnostic.Kind.ERROR)
-                .forEach(d -> errors.add(d.getMessage(null)));
-        return errors;
+        return ThirdPartyCompiler.errors(tmp, Map.of("example/thirdparty/" + type + ".java", code), classpath);
     }
 
     @Test
     void thePublishedDependenciesAreEnoughToUseTheDocument() throws IOException {
-        List<Path> engine = engineJarsThePomNames();
-        assertEquals(3, engine.size(), "POM がコンパイルの範囲で 3 成果物を名指す: " + pom);
-        List<Path> classpath = new ArrayList<>(engine);
-        classpath.add(modJar);
+        List<Path> classpath = compiler.engineJars();
+        assertEquals(3, classpath.size(), "POM がコンパイルの範囲で 3 成果物を名指す: " + compiler.pom);
+        classpath.add(compiler.modJar);
         assertEquals(List.of(), compile("UsesTheDocument", CONSUMER, classpath));
     }
 
@@ -355,16 +294,13 @@ class ThirdPartyModCompileTest {
     void aTypicalModCompilesAgainstTheApiAlone() throws IOException {
         Matcher outside = Pattern.compile("com\\.nishiyu\\.enderframelib\\.(?!api\\.)[\\w.]+").matcher(MOD_CODE);
         assertFalse(outside.find(), "api の外の型を使っている");
-        List<Path> classpath = new ArrayList<>(engineJarsThePomNames());
-        classpath.add(modJar);
-        classpath.addAll(minecraftJars());
-        assertEquals(List.of(), compile("TypicalMod", MOD_CODE, classpath));
+        assertEquals(List.of(), compile("TypicalMod", MOD_CODE, compiler.modClasspath()));
     }
 
     @Test
     void withoutThePublishedDependenciesTheDocumentIsMissing() throws IOException {
         // 配布 JAR はエンジンを内包するが、根にクラスを展開しない: コンパイルの型は公開の依存から来る
-        List<String> errors = compile("UsesTheDocument", CONSUMER, List.of(modJar));
+        List<String> errors = compile("UsesTheDocument", CONSUMER, List.of(compiler.modJar));
         assertFalse(errors.isEmpty(), "エンジンの型が配布 JAR の根から見えた");
         assertTrue(errors.stream().anyMatch(e -> e.contains("io.github.bulixengine.web")), errors.toString());
     }

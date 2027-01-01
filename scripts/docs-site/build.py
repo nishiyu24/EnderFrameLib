@@ -24,6 +24,8 @@ BLOB = REPO + "/blob/dev/"
 # Navigation group -> [key, source, language, navigation title, introduction]
 GUIDES = SITE["guides"]
 LOCAL = {src: key + ".html" for group in GUIDES.values() for key, src, *_ in group}
+# Language -> [its name, title of the contents]
+LANGUAGES = {"en": ("English", "On this page"), "ja": ("日本語", "このページ"), "zh": ("中文", "本页内容")}
 FORMAT = HtmlFormatter(nowrap=True, style="monokai")
 SEARCH = []
 
@@ -93,11 +95,11 @@ def guide(key, src, lang, title, intro):
         block.extend(rich)
     body = "".join(ET.tostring(part, encoding="unicode", method="html") for part in article)
     return f"""<div class="reading">
-    <article><div class="eyebrow">{'日本語' if lang == 'ja' else 'English'} / {key}</div>
+    <article><div class="eyebrow">{LANGUAGES[lang][0]} / {key}</div>
     <h1>{escape(title)}</h1><p class="intro">{escape(intro)}</p>
     <details class="mobile-toc"><summary>目次 / Contents</summary>{''.join(toc)}</details>
     {body}<footer><a href="{BLOB + src}">GitHub ↗</a> · <a href="#top">↑ Top</a></footer></article>
-    <aside><b>{'このページ' if lang == 'ja' else 'On this page'}</b>{''.join(toc)}</aside></div>"""
+    <aside><b>{LANGUAGES[lang][1]}</b>{''.join(toc)}</aside></div>"""
 
 
 def home():

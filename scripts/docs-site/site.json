@@ -15,6 +15,27 @@
         "Install the NeoForge mod and open your first server-driven interface."
       ],
       [
+        "recipes",
+        "docs/recipes.html",
+        "en",
+        "Common recipes",
+        "Copy whole examples: a shop, a machine, a HUD, a form, settings."
+      ],
+      [
+        "api",
+        "docs/api.html",
+        "en",
+        "API at a glance",
+        "Every public type and method, each with one line."
+      ],
+      [
+        "ai-guide",
+        "docs/ai-guide.md",
+        "en",
+        "Guide for AI tools",
+        "The rules, HTML, CSS and Java of a page in one file."
+      ],
+      [
         "commands",
         "docs/COMMAND_GUIDE.html",
         "ja",
@@ -55,6 +76,52 @@
         "en",
         "Commands & DevKit",
         "Preview a page in your browser and try it in game."
+      ]
+    ],
+    "日本語": [
+      [
+        "minecraft-ja",
+        "docs/getting-started.ja.html",
+        "ja",
+        "使い始め",
+        "MOD を入れて、サーバーから最初の画面を開きます。"
+      ],
+      [
+        "recipes-ja",
+        "docs/recipes.ja.html",
+        "ja",
+        "よくある作り方",
+        "店・機械・HUD・入力欄・設定などを、そのままコピーして使えます。"
+      ],
+      [
+        "api-ja",
+        "docs/api.ja.html",
+        "ja",
+        "API の一覧",
+        "公開の型とメソッドを、1 行ずつ説明します。"
+      ]
+    ],
+    "中文": [
+      [
+        "minecraft-zh",
+        "docs/getting-started.zh.html",
+        "zh",
+        "入门",
+        "安装模组，并从服务器打开第一个界面。"
+      ],
+      [
+        "recipes-zh",
+        "docs/recipes.zh.html",
+        "zh",
+        "常见做法",
+        "可直接复制的示例：商店、机器、HUD、表单和设置。"
+      ],
+      [
+        "api-zh",
+        "docs/api.zh.html",
+        "zh",
+        "API 一览",
+        "所有公开类型和方法，每项一行说明。"
       ]
     ],
     "MOD の動作確認": [

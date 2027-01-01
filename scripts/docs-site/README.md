@@ -1,6 +1,6 @@
 # 利用者ガイドの生成と公開
 
-EnderFrameLib のガイドと動作確認の手順を、検索・目次・コードのコピー機能付きのサイトにまとめる。[site.json](site.json) が名前・一覧・掲載順を決める。生成の [build.py](build.py) は Bulix と同じものを両方のリポジトリに置く（直すときは両方を直す）。掲載言語は原稿に従う。
+EnderFrameLib のガイドと動作確認の手順を、検索・目次・コードのコピー機能付きのサイトにまとめる。[site.json](site.json) が名前・一覧・掲載順を決める。生成の [build.py](build.py) は Bulix と同じものを両方のリポジトリに置く（直すときは両方を直す）。掲載言語は `site.json` の各ページに書く（`en`・`ja`・`zh`。増やすときは build.py の `LANGUAGES` に足す）。
 
 ## 原稿の編集
 

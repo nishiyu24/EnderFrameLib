@@ -111,9 +111,12 @@ SLF4J or JNA expanded at the root; no development samples. `DevToolsModTest` che
 
 ## Documents
 
-Guides (English):
+Guides (English; the first three also in [日本語](docs/getting-started.ja.html) and [中文](docs/getting-started.zh.html)):
 
 - [docs/getting-started.html](docs/getting-started.html) — installing the mod and a first server-driven UI
+- [docs/recipes.html](docs/recipes.html) — whole examples to copy: a shop, a machine, a HUD, a screen on a wall, a form, settings
+- [docs/api.html](docs/api.html) — every public type and method, each with one line
+- [docs/ai-guide.md](docs/ai-guide.md) — for AI tools, and for people: the rules, HTML, CSS and Java of a page in one file
 - [docs/headless-state.html](docs/headless-state.html) — machine UIs and in-world screens with `UIState`
 - [docs/client-and-hybrid.html](docs/client-and-hybrid.html) — client-driven UIs, HUDs, and client code on server pages
 - [docs/kubejs.html](docs/kubejs.html) — pages from KubeJS server and client scripts, without writing a mod

@@ -13,7 +13,7 @@
 </head>
 <body>
   <header><b>ストア</b><b><span id="coins">{{coins}}</span> コイン</b></header>
-  <div data-for="g in goods" data-row-key="id">
+  <div data-for="g in goods">
     <div class="row"><img src="item:{{g.icon}}" width="16" height="16"><span>{{g.name}}</span><button onclick="server:buy:{{g.id}}">{{g.price}}</button></div>
   </div>
   <p id="said">{{said}}</p>

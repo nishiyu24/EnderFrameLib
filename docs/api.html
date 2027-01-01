@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The API at a glance · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / Docs</header>
+<main>
+<nav aria-label="Contents"><details open=""><summary>Contents</summary>
+<a href="#server">On the server</a>
+<a href="#client">On the client</a>
+<a href="#world">In the world, on items and in tooltips</a>
+<a href="#settings">Settings of your mod</a>
+<a href="#items">Items and fluids</a>
+</details></nav>
+<article>
+<h1>The API at a glance</h1>
+<p class="intro">Every public type of EnderFrameLib and what you can call on it, each with one line. The full text is in the Javadoc, which your IDE shows.</p>
+<p class="languages">English · <a href="api.ja.html" lang="ja">日本語</a> · <a href="api.zh.html" lang="zh">中文</a></p>
+<p>Everything here is below <code>com.nishiyu.enderframelib.api</code>: types for the client are in <code>.client</code>, settings in <code>.config</code>, <code>UIState</code> in <code>.state</code>. All other packages can change in any release.</p>
+<p>New here? Begin with <a href="getting-started.html">Getting Started</a>. For whole examples, see the <a href="recipes.html">recipes</a>; for the HTML and CSS of a page, the <a href="ai-guide.md">guide for AI tools</a>, which people can read too.</p>
+<h2 id="server">On the server</h2>
+<h3><code>EnderFrameAPI</code></h3>
+<p>The entrance for code on the server. Get it with <code>EnderFrameAPI.get()</code>, from the setup of your mod or later.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>get()</code></td><td>The API. Fails before EnderFrameLib has been loaded.</td></tr>
+<tr><td><code>isAvailable()</code></td><td>Whether <code>get()</code> works already.</td></tr>
+<tr><td><code>isInstalledFor(player)</code></td><td>Whether this player has EnderFrameLib and can see pages.</td></tr>
+<tr><td><code>open(player, ui)</code></td><td>Opens a screen for one player. Returns its <code>UIState</code>, or <code>null</code> when nothing was opened.</td></tr>
+<tr><td><code>open(player, ui, menu)</code></td><td>Opens a page with item slots.</td></tr>
+<tr><td><code>hud(player, ui)</code></td><td>Shows an overlay that stays on the screen. Give the <code>Ui</code> an id of its own, so that it is shown together with those of other mods.</td></tr>
+<tr><td><code>clearHud(player)</code></td><td>Removes the overlay that was shown without an id.</td></tr>
+<tr><td><code>clearHud(player, id)</code></td><td>Removes the overlay with this id.</td></tr>
+<tr><td><code>stateOf(ui)</code></td><td>The state of a page with an id, without showing it to anybody. Made when it does not exist.</td></tr>
+<tr><td><code>stateOf(blockEntity, templateId)</code></td><td>The state of a block. It is closed when the block is removed.</td></tr>
+<tr><td><code>stateOf(templateId, instanceId)</code></td><td>The state of a template that belongs to no block. Close it yourself.</td></tr>
+<tr><td><code>findState(id)</code></td><td>The state with this id, or <code>null</code>.</td></tr>
+<tr><td><code>showSurface(player, ui, width, height)</code></td><td>Shows a template to a player on a hologram or an item, in this size in CSS pixels. Opens no screen.</td></tr>
+<tr><td><code>hideSurface(player, ui)</code></td><td>Ends what <code>showSurface</code> began.</td></tr>
+<tr><td><code>refreshSurface(blockEntity)</code></td><td>Call it when the shape or the id of a <code>WebScreenBlockEntity</code> of your own changed.</td></tr>
+<tr><td><code>discardSurface(blockEntity)</code></td><td>Call it when such a block goes away.</td></tr>
+<tr><td><code>publish(channel, data)</code></td><td>Sends values to every page that listens to the channel. Only what changed is sent.</td></tr>
+<tr><td><code>addSubscriptionCheck(check)</code><br /><code>addSubscriptionCheck(check, scope)</code></td><td>Decides who may listen to a channel. All checks must agree.</td></tr>
+<tr><td><code>removeSubscriptionCheck(check)</code></td><td>Removes such a check.</td></tr>
+<tr><td><code>allowTargetNbt(key)</code></td><td>Lets HUDs show one more NBT key of the block or creature a player looks at.</td></tr>
+<tr><td><code>addCommand(modId, word, build)</code></td><td>Adds a command of your mod below <code>/ef</code>.</td></tr>
+<tr><td><code>registerProvider(provider)</code><br /><code>registerProvider(provider, scope)</code></td><td>Registers a <code>UiProvider</code>.</td></tr>
+<tr><td><code>unregisterProvider(provider)</code></td><td>Removes it.</td></tr>
+</tbody>
+</table>
+<h3><code>EnderFrameAPI.SubscriptionCheck</code></h3>
+<p>A check for <code>addSubscriptionCheck</code>.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>allows(player, channel)</code></td><td>Whether the player may listen to the channel.</td></tr>
+</tbody>
+</table>
+<h3><code>Ui</code></h3>
+<p>Says which page to show. The same description works for screens and HUDs.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>template(templateId)</code></td><td>A page in the resources of the client: <code>assets/&lt;mod&gt;/enderframe_ui/&lt;name&gt;.html</code>. The server sends only values.</td></tr>
+<tr><td><code>datapack(uiId)</code></td><td>A page in the data packs of the server: <code>data/&lt;mod&gt;/enderframe_ui/&lt;name&gt;.html</code>.</td></tr>
+<tr><td><code>html(html)</code></td><td>A page from a text with HTML.</td></tr>
+</tbody>
+</table>
+<h3><code>Ui.Template</code></h3>
+<p>A template and what it belongs to.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new Template(templateId, instanceId, state, blockEntity)</code></td><td>All parts at once. Usually you begin with <code>Ui.template</code>.</td></tr>
+<tr><td><code>at(blockEntity)</code></td><td>It belongs to this block, and uses the state of the block.</td></tr>
+<tr><td><code>instance(instanceId)</code></td><td>It belongs to no block and has this id. Players who open the same id share the values.</td></tr>
+<tr><td><code>state(state)</code></td><td>Uses this state.</td></tr>
+<tr><td><code>blockInstanceId(blockEntity)</code><br /><code>blockInstanceId(dimension, pos)</code></td><td>The id that the library gives to a block. It is the same on both sides.</td></tr>
+</tbody>
+</table>
+<h3><code>Ui.Datapack</code></h3>
+<p>A page of a data pack.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new Datapack(uiId, width, height, sessionId)</code></td><td>All parts at once. Usually you begin with <code>Ui.datapack</code>.</td></tr>
+<tr><td><code>size(width, height)</code></td><td>The size in CSS pixels. Without it, the page fills the window.</td></tr>
+<tr><td><code>session(sessionId)</code></td><td>An id of its own, for a page that several players share, or for a HUD. Without it, the page belongs to one player.</td></tr>
+</tbody>
+</table>
+<h3><code>Ui.Html</code></h3>
+<p>A page from a text.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new Html(html, width, height, sessionId)</code></td><td>All parts at once. Usually you begin with <code>Ui.html</code>.</td></tr>
+<tr><td><code>size(width, height)</code></td><td>As for a data pack page.</td></tr>
+<tr><td><code>session(sessionId)</code></td><td>As for a data pack page.</td></tr>
+</tbody>
+</table>
+<h3><code>UIState</code></h3>
+<p>One open page on the server: its values, its actions and the players who see it.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>set(key, value)</code></td><td>Changes a value. Only a value that differs is sent. Text, numbers, booleans, <code>ItemStack</code>, lists and maps work.</td></tr>
+<tr><td><code>get(key)</code><br /><code>get(key, type)</code></td><td>The value, or <code>null</code>.</td></tr>
+<tr><td><code>getString(key)</code><br /><code>getInt(key, defaultValue)</code><br /><code>getLong(key, defaultValue)</code><br /><code>getDouble(key, defaultValue)</code><br /><code>getBoolean(key, defaultValue)</code></td><td>The value as this type.</td></tr>
+<tr><td><code>snapshot()</code></td><td>A copy of all values.</td></tr>
+<tr><td><code>toCompoundTag()</code><br /><code>load(tag)</code></td><td>All values as NBT, and back. Use them to save a page.</td></tr>
+<tr><td><code>onAction(actionName, handler)</code></td><td>Runs when a player clicks <code>onclick="server:name"</code>. The value is <code>payload.getString("Value")</code>. Check it: it comes from the client.</td></tr>
+<tr><td><code>setAccessValidator(validator)</code></td><td>A check before every action.</td></tr>
+<tr><td><code>dispatchAction(actionName, player, payload)</code></td><td>Runs the handler of an action as if the player had clicked.</td></tr>
+<tr><td><code>loadHtml(html)</code></td><td>Replaces the page. What is the same in both, typed text and the scroll position stay.</td></tr>
+<tr><td><code>loadFrom(html)</code></td><td>The same, and asks again when the page is needed later.</td></tr>
+<tr><td><code>resize(width, height)</code></td><td>Changes the size in CSS pixels.</td></tr>
+<tr><td><code>setPinned(pinned)</code></td><td>Keeps the page also when nobody looks at it.</td></tr>
+<tr><td><code>addViewer(player)</code><br /><code>removeViewer(player)</code></td><td>Opens the page for a player, or closes it.</td></tr>
+<tr><td><code>addSurfaceViewer(player, width, height)</code></td><td>Shows it on a surface in the world, without a screen.</td></tr>
+<tr><td><code>hideFrom(player)</code></td><td>Takes the page away from a player in all places.</td></tr>
+<tr><td><code>viewers()</code></td><td>The players who see it now.</td></tr>
+<tr><td><code>hasChanges()</code><br /><code>flush()</code></td><td>Whether something waits to be sent, and sending it now. The library sends at the end of each tick.</td></tr>
+<tr><td><code>templateId()</code><br /><code>instanceId()</code></td><td>The names of the page.</td></tr>
+<tr><td><code>close()</code><br /><code>isClosed()</code></td><td>Closes the page for everybody, and whether it is closed. A closed state never works again.</td></tr>
+</tbody>
+</table>
+<h3><code>PageMenu</code></h3>
+<p>The item slots of a page, for <code>open(player, ui, menu)</code>. Slots are numbered from 0 in the order you add them, and the inventory of the player follows.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>create()</code></td><td>Begins a menu.</td></tr>
+<tr><td><code>slot(container, index)</code><br /><code>slot(container, index, rule)</code></td><td>Adds one slot of a container.</td></tr>
+<tr><td><code>slots(container)</code><br /><code>slots(container, rule)</code></td><td>Adds all slots of a container.</td></tr>
+<tr><td><code>slot(slot)</code></td><td>Adds a slot of your own class, such as <code>SlotItemHandler</code>.</td></tr>
+<tr><td><code>withoutInventory()</code></td><td>Leaves out the inventory of the player.</td></tr>
+<tr><td><code>value(key, value)</code></td><td>A value that is read in every tick, such as progress.</td></tr>
+<tr><td><code>size(width, height)</code></td><td>The size. One CSS pixel is one GUI unit. 176 by 166 if you give none.</td></tr>
+<tr><td><code>title(title)</code></td><td>What the narrator says when the page has no <code>&lt;title&gt;</code>.</td></tr>
+<tr><td><code>at(block)</code></td><td>Closes the page when the block is gone or far away.</td></tr>
+<tr><td><code>validWhile(condition)</code></td><td>Closes the page when the answer is <code>false</code>.</td></tr>
+<tr><td><code>giveBack(container)</code></td><td>Gives the items back when the page closes, as a crafting table does.</td></tr>
+<tr><td><code>onClose(handler)</code></td><td>Runs when the page has closed.</td></tr>
+</tbody>
+</table>
+<h3><code>SlotRule</code></h3>
+<p>What a slot takes.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>accepts(items)</code></td><td>Only these items.</td></tr>
+<tr><td><code>acceptsIf(test)</code></td><td>Only items that pass a test on the server.</td></tr>
+<tr><td><code>takeOnly()</code></td><td>Items come out but do not go in.</td></tr>
+<tr><td><code>viewOnly()</code></td><td>The item is only shown.</td></tr>
+<tr><td><code>max(count)</code></td><td>The most items in the slot.</td></tr>
+<tr><td><code>noShiftClick()</code></td><td>A Shift-click does not fill it.</td></tr>
+<tr><td><code>onTake(handler)</code></td><td>Runs after a player took items out.</td></tr>
+</tbody>
+</table>
+<h3><code>UiProvider</code></h3>
+<p>Is responsible for all pages whose id fits. Register it when the id can be asked for again, for example after a restart.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>matches(id)</code></td><td>Whether it is responsible for this id.</td></tr>
+<tr><td><code>provide(id)</code></td><td>Makes the page when a client asks for it.</td></tr>
+<tr><td><code>allowsPlayer(player, id)</code></td><td>Whether a player may see and use it.</td></tr>
+<tr><td><code>onAction(player, id, action, value, payload)</code></td><td>Gets the actions that no <code>UIState.onAction</code> took.</td></tr>
+</tbody>
+</table>
+<h3><code>WebActionReceiver</code></h3>
+<p>For a menu or a block entity that wants the actions of its page itself.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>onWebServerAction(player, action, value, payload)</code></td><td>An action of the page.</td></tr>
+</tbody>
+</table>
+<h3><code>RegistrationScope</code></h3>
+<p>How long a registration lasts.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GAME</code></td><td>Until the game ends. For the setup of a mod.</td></tr>
+<tr><td><code>SERVER</code></td><td>Until the server stops. For code that runs again for each world.</td></tr>
+</tbody>
+</table>
+<h2 id="client">On the client</h2>
+<h3><code>EnderFrameClientAPI</code></h3>
+<p>The entrance for code on the client. Works on every server, also without EnderFrameLib there.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>get()</code><br /><code>isAvailable()</code></td><td>The API, and whether it can be used already.</td></tr>
+<tr><td><code>isInstalledOnServer()</code></td><td>Whether the server has EnderFrameLib, and gets what pages send.</td></tr>
+<tr><td><code>open(ui)</code><br /><code>hud(ui)</code></td><td>Shows a page as a screen or as a HUD. Takes <code>Ui.html(…)</code>.</td></tr>
+<tr><td><code>find(sessionId)</code></td><td>The open session with this id, or <code>null</code>.</td></tr>
+<tr><td><code>registerVariable(key, value)</code><br /><code>unregisterVariable(key)</code></td><td>A value that every page can show with <code>{{@key}}</code>.</td></tr>
+<tr><td><code>addPageExtension(factory)</code><br /><code>removePageExtension(factory)</code></td><td>Custom elements and attributes with behaviour, for all pages.</td></tr>
+<tr><td><code>addTemplateSource(source)</code><br /><code>removeTemplateSource(source)</code></td><td>Templates that are made by code and not files.</td></tr>
+<tr><td><code>addCommand(modId, word, build)</code></td><td>A command below <code>/ef</code> that runs on the client.</td></tr>
+</tbody>
+</table>
+<h3><code>ClientSession</code></h3>
+<p>A page that the client opened.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>id()</code></td><td>Its id.</td></tr>
+<tr><td><code>document()</code></td><td>The live DOM. Use it only on the thread of the page: in <code>post</code>, a timer or a listener.</td></tr>
+<tr><td><code>post(task)</code></td><td>Runs something on the thread of the page.</td></tr>
+<tr><td><code>requestAnimationFrame(callback)</code><br /><code>setTimeout(task, delayMs)</code><br /><code>setInterval(task, intervalMs)</code><br /><code>cancel(handle)</code></td><td>Timers, as in a browser. They end with the page.</td></tr>
+<tr><td><code>setRunsWhenHidden(runs)</code></td><td>Keeps the page working while nobody sees it.</td></tr>
+<tr><td><code>close()</code></td><td>Closes it.</td></tr>
+</tbody>
+</table>
+<h3><code>AbstractEnderScreen</code>, <code>AbstractEnderContainerScreen</code>, <code>EnderPageWidget</code></h3>
+<p>What all three have. Extend one of them: a screen, a screen for a menu with slots, or a page on a part of another screen.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>setHtmlResource(location)</code></td><td>Reads the page from the resources.</td></tr>
+<tr><td><code>buildInitialHtml()</code></td><td>Or override this and return the HTML.</td></tr>
+<tr><td><code>registerWebActions()</code></td><td>Override it to register actions and values. Called each time the page is read.</td></tr>
+<tr><td><code>onAction(actionName, handler)</code></td><td>Runs for <code>onclick="name"</code>.</td></tr>
+<tr><td><code>onActionPrefix(prefix, handler)</code></td><td>Runs for every action that begins with the text, and gets the rest.</td></tr>
+<tr><td><code>onWebAction(action, clickedElement, mouseButton)</code></td><td>Every click on an action.</td></tr>
+<tr><td><code>onWebInputChanged(elementId, newText)</code><br /><code>onWebInputSubmitted(elementId, text)</code></td><td>The player typed in a field, or pressed Enter in it.</td></tr>
+<tr><td><code>onWebDrop(draggedId, dropTargetId, dropAction)</code></td><td>The player dropped a <code>draggable</code> element on another.</td></tr>
+<tr><td><code>reloadWebUI()</code><br /><code>closeWebUI()</code></td><td>Reads the page again, or closes it without closing the screen.</td></tr>
+</tbody>
+</table>
+<h3><code>AbstractEnderScreen</code>, <code>AbstractEnderContainerScreen</code></h3>
+<p>What the two kinds of screen have.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>setViewportMarginRatio(ratio)</code></td><td>How much of the window the page uses at most, from 0.1 to 1.</td></tr>
+<tr><td><code>updateViewportTransform()</code></td><td>Places the page. Override it to change the margin with the size of the window.</td></tr>
+<tr><td><code>toWebX(mouseX)</code><br /><code>toWebY(mouseY)</code></td><td>GUI units to CSS pixels.</td></tr>
+</tbody>
+</table>
+<h3><code>AbstractEnderScreen</code></h3>
+<p>A screen with a page.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new AbstractEnderScreen(title)</code><br /><code>new AbstractEnderScreen(title, htmlResource)</code></td><td>A page that fills the window.</td></tr>
+<tr><td><code>new AbstractEnderScreen(title, sessionId)</code><br /><code>new AbstractEnderScreen(title, sessionId, virtualWidth, virtualHeight)</code></td><td>A page of a fixed size, scaled to the window.</td></tr>
+<tr><td><code>DEFAULT_WIDTH</code><br /><code>DEFAULT_HEIGHT</code></td><td>The size without a size: 854 by 480.</td></tr>
+</tbody>
+</table>
+<h3><code>AbstractEnderContainerScreen</code></h3>
+<p>A screen for a menu of your own. Slots sit on the elements with <code>data-slot="&lt;index&gt;"</code>. For most machines <code>PageMenu</code> is enough, without a screen.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new AbstractEnderContainerScreen(menu, playerInventory, title)</code><br /><code>new AbstractEnderContainerScreen(menu, playerInventory, title, sessionId)</code></td><td>A page that fills the window.</td></tr>
+<tr><td><code>new AbstractEnderContainerScreen(menu, playerInventory, title, templateId, instanceId)</code></td><td>A template.</td></tr>
+<tr><td><code>new AbstractEnderContainerScreen(menu, playerInventory, title, sessionId, virtualWidth, virtualHeight)</code><br /><code>new AbstractEnderContainerScreen(menu, playerInventory, title, templateId, instanceId, virtualWidth, virtualHeight)</code></td><td>The same with a fixed size.</td></tr>
+<tr><td><code>getTemplateId()</code></td><td>The template, or <code>null</code>.</td></tr>
+<tr><td><code>placeSlots()</code><br /><code>moveSlot(slot, webX, webY)</code></td><td>Override <code>placeSlots</code> to put slots elsewhere, with <code>moveSlot</code>.</td></tr>
+<tr><td><code>slotAt(mouseX, mouseY)</code></td><td>The slot under the mouse. Answer <code>null</code> to let the page have the click.</td></tr>
+<tr><td><code>getWebExclusionZones()</code><br /><code>getHoveredWebIngredient(mouseX, mouseY)</code><br /><code>getGhostTargets()</code></td><td>What recipe viewers ask the page.</td></tr>
+<tr><td><code>acceptGhostIngredientDrop(elementId, ingredient)</code><br /><code>acceptGhostResource(elementId, fluid, resourceId, ingredient)</code><br /><code>onWebGhostDrop(elementId, ingredient, resourceId)</code></td><td>An item or a fluid was dragged from a recipe viewer onto an element.</td></tr>
+</tbody>
+</table>
+<h3><code>EnderPageWidget</code></h3>
+<p>A page on a part of a screen, also of Minecraft or of another mod.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderPageWidget(screen, sessionId, x, y, width, height)</code><br /><code>new EnderPageWidget(screen, sessionId, x, y, width, height, htmlResource)</code></td><td>Place and size in GUI units.</td></tr>
+</tbody>
+</table>
+<h3><code>EnderScreen</code></h3>
+<p>What a screen and a widget can do with their page. Call it on the Minecraft thread.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>state()</code></td><td>The values of the page. See <code>ScreenState</code>.</td></tr>
+<tr><td><code>sendServerAction(actionName)</code><br /><code>sendServerAction(actionName, value)</code></td><td>Sends an action to the server, as <code>onclick="server:name"</code> does.</td></tr>
+<tr><td><code>readInputValue(id, receiver)</code></td><td>Reads a field after everything typed has arrived. Use it before saving or sending.</td></tr>
+<tr><td><code>getInputValue(id)</code><br /><code>getTextareaValue(id)</code></td><td>The field as it is now, for display.</td></tr>
+<tr><td><code>setInputValue(id, value)</code><br /><code>setTextareaValue(id, value)</code></td><td>Changes a field.</td></tr>
+<tr><td><code>focusWebInput(id, value)</code><br /><code>unfocusWebInput()</code></td><td>Moves the cursor into a field, or out of the page.</td></tr>
+<tr><td><code>setElementText(id, text)</code><br /><code>setInnerHtml(id, html)</code><br /><code>setStyle(id, property, value)</code><br /><code>setAttribute(id, attribute, value)</code></td><td>Changes an element. Never pass text from players to <code>setInnerHtml</code>.</td></tr>
+<tr><td><code>addClass(id, cls)</code><br /><code>removeClass(id, cls)</code><br /><code>toggleClass(id, cls, enable)</code></td><td>Changes the classes of an element.</td></tr>
+<tr><td><code>onView(task)</code></td><td>Runs something with the whole DOM, on the thread of the page.</td></tr>
+<tr><td><code>getCanvas(canvasId)</code><br /><code>getScene(sceneId)</code></td><td>Draws on a <code>&lt;canvas&gt;</code>, and fills an <code>&lt;mc-scene&gt;</code>.</td></tr>
+<tr><td><code>elementBounds(id)</code><br /><code>toScreenRect(webX, webY, webW, webH)</code><br /><code>getWebViewportBounds()</code><br /><code>getGuiScaleFactor()</code></td><td>Where things are: in CSS pixels, and in GUI units.</td></tr>
+<tr><td><code>getVirtualWidth()</code><br /><code>getVirtualHeight()</code></td><td>The size of the page in CSS pixels.</td></tr>
+<tr><td><code>getWebSessionId()</code></td><td>The id of the session.</td></tr>
+</tbody>
+</table>
+<h3><code>ScreenState</code></h3>
+<p>The values of a page on the client.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>set(key, value)</code></td><td>Sets a value.</td></tr>
+<tr><td><code>setList(key, rows)</code></td><td>Sets the rows of a <code>data-for</code>.</td></tr>
+<tr><td><code>bind(key, supplier)</code></td><td>Reads the value before every frame.</td></tr>
+<tr><td><code>watch(key, listener)</code></td><td>Tells you when a value changes, also by typing.</td></tr>
+<tr><td><code>get(key)</code><br /><code>getInt(key, fallback)</code><br /><code>getFloat(key, fallback)</code><br /><code>getBoolean(key)</code></td><td>Reads a value.</td></tr>
+<tr><td><code>remove(key)</code></td><td>Removes a value.</td></tr>
+</tbody>
+</table>
+<h3><code>BlockScene</code></h3>
+<p>The blocks of an <code>&lt;mc-scene&gt;</code>, from <code>getScene</code>.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>setBlock(x, y, z, state)</code><br /><code>fillBlocks(x1, y1, z1, x2, y2, z2, state)</code></td><td>Places blocks. The block can also be an id such as <code>minecraft:stone</code> in <code>setBlock</code>.</td></tr>
+<tr><td><code>clear()</code></td><td>Removes everything.</td></tr>
+<tr><td><code>highlightBlock(x, y, z, argbColor)</code><br /><code>clearHighlights()</code><br /><code>setBlockLabel(x, y, z, label)</code></td><td>Marks blocks with a color or a text.</td></tr>
+<tr><td><code>setMaxVisibleY(maxY)</code><br /><code>getMaxVisibleY()</code></td><td>Hides the layers above.</td></tr>
+<tr><td><code>setRotation(pitch, yaw)</code><br /><code>addRotation(deltaPitch, deltaYaw)</code><br /><code>setZoom(zoom)</code><br /><code>addZoom(deltaZoom)</code><br /><code>addPan(dx, dy)</code><br /><code>resetCamera()</code><br /><code>setAutoRotate(enable)</code></td><td>Moves the camera.</td></tr>
+</tbody>
+</table>
+<h3><code>Canvas2DContext</code></h3>
+<p>Draws on a <code>&lt;canvas&gt;</code>, from <code>getCanvas</code>. Colors are ARGB.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>draw(painter)</code><br /><code>context2d()</code></td><td>The standard 2D context of the browser.</td></tr>
+<tr><td><code>resize(width, height)</code><br /><code>clear()</code></td><td>Changes the size, or empties it.</td></tr>
+<tr><td><code>fillRect(x, y, w, h, argbColor)</code><br /><code>fillRoundedRect(x, y, w, h, radius, argbColor)</code><br /><code>drawCircle(cx, cy, radius, thickness, argbColor)</code></td><td>Shapes.</td></tr>
+<tr><td><code>drawLine(x1, y1, x2, y2, thickness, argbColor)</code><br /><code>drawBezier(x1, y1, cx1, cy1, cx2, cy2, x2, y2, thickness, argbColor)</code><br /><code>drawArrow(x1, y1, x2, y2, thickness, headSize, argbColor)</code><br /><code>drawNodeLink(x1, y1, x2, y2, thickness, argbColor)</code></td><td>Lines.</td></tr>
+<tr><td><code>drawSparkline(normalizedValues, areaX, areaY, areaW, areaH, thickness, lineColor, fillColor)</code></td><td>A small chart of values from 0 to 1.</td></tr>
+<tr><td><code>drawText(text, x, y, argbColor, scale)</code></td><td>Text.</td></tr>
+</tbody>
+</table>
+<h3><code>GhostDropTarget</code></h3>
+<p>An element that takes items from a recipe viewer.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new GhostDropTarget(elementId, screenBounds, onDropHandler)</code></td><td>The element and its place in GUI units.</td></tr>
+<tr><td><code>accept(ingredient)</code></td><td>Drops an <code>ItemStack</code> or a <code>FluidAmount</code> on it.</td></tr>
+</tbody>
+</table>
+<h2 id="world">In the world, on items and in tooltips</h2>
+<h3><code>EnderScreenBlock</code></h3>
+<p>A block that joins others next to it to one screen.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderScreenBlock(properties, entityType)</code></td><td>Extend it, or use it as it is.</td></tr>
+</tbody>
+</table>
+<h3><code>EnderScreenBlockEntity</code></h3>
+<p>The block entity of such a block.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderScreenBlockEntity(type, pos, state)</code></td><td>Extend it for your own page.</td></tr>
+<tr><td><code>draw(level, starts)</code></td><td>Makes a screen of the blocks that are connected to these places. A block shows nothing before.</td></tr>
+<tr><td><code>onScreenState(state)</code></td><td>Override it to set first values and to register actions. The values are saved with the block.</td></tr>
+<tr><td><code>onScreenFormed(width, height)</code></td><td>Called when the shape of the screen is known, in blocks.</td></tr>
+<tr><td><code>screenState()</code></td><td>The state of the whole screen.</td></tr>
+<tr><td><code>clearScreen()</code></td><td>Ends the screen.</td></tr>
+<tr><td><code>setFacing(facing)</code><br /><code>neighborsInPlane()</code></td><td>The direction it looks, and the four places next to it.</td></tr>
+<tr><td><code>setCustomSessionId(sessionId)</code><br /><code>getCustomSessionId()</code><br /><code>setCustomTemplateId(templateId)</code></td><td>Shows another page than the one of the class.</td></tr>
+<tr><td><code>setDatapackUi(uiId, uiWidth, uiHeight)</code><br /><code>getDatapackUiId()</code><br /><code>getUiWidth()</code><br /><code>getUiHeight()</code></td><td>Shows a page of a data pack.</td></tr>
+<tr><td><code>MAX_SIZE</code></td><td>The most blocks in one direction: 16.</td></tr>
+</tbody>
+</table>
+<h3><code>EnderScreenItem</code></h3>
+<p>An item with a page on it, such as a tablet. It is only looked at.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderScreenItem(properties)</code></td><td>Register it, and draw it with <code>Surfaces.item</code>.</td></tr>
+<tr><td><code>createStack(sessionId)</code></td><td>A stack that shows this session.</td></tr>
+<tr><td><code>SESSION_KEY</code></td><td>The name of the session in the custom data.</td></tr>
+</tbody>
+</table>
+<h3><code>WebScreenBlockEntity</code></h3>
+<p>For a block entity with a screen that is not an <code>EnderScreenBlockEntity</code>.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>isMaster()</code><br /><code>getScreenMasterPos()</code><br /><code>getFacing()</code><br /><code>getScreenWidth()</code><br /><code>getScreenHeight()</code></td><td>The shape of the screen, in blocks. The master is the bottom left one.</td></tr>
+<tr><td><code>getSessionId()</code><br /><code>getTemplateId()</code></td><td>Which page it shows.</td></tr>
+<tr><td><code>onStateCreated(state)</code></td><td>Register the actions and restore the values here.</td></tr>
+<tr><td><code>isActive()</code></td><td>Whether it shows anything.</td></tr>
+<tr><td><code>isInteractive()</code></td><td>Whether players can click the page.</td></tr>
+<tr><td><code>getPixelsPerBlock()</code></td><td>CSS pixels for each block: 64 if you do not change it.</td></tr>
+<tr><td><code>getFrameIntervalMs()</code></td><td>The shortest time between two pictures, in milliseconds.</td></tr>
+<tr><td><code>runsWhenHidden()</code></td><td>Whether it works while nobody sees it.</td></tr>
+<tr><td><code>getLinkedSpeakers()</code></td><td>Blocks from which the sound comes.</td></tr>
+</tbody>
+</table>
+<h3><code>Surfaces</code></h3>
+<p>Shows pages in the world. Client only. Call <code>block</code> and <code>item</code> from the constructor of your mod.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>block(type)</code></td><td>Draws the screens of a block entity.</td></tr>
+<tr><td><code>item(item, spec)</code><br /><code>item(item, spec, baseModel)</code><br /><code>item(item, spec, baseModel, drawPage)</code></td><td>Draws a page on an item, also over a model, and only where you allow it.</td></tr>
+<tr><td><code>map(predicate, spec)</code></td><td>Draws a page over an open map.</td></tr>
+<tr><td><code>hologram(id, hologram)</code><br /><code>removeHologram(id)</code><br /><code>clearHolograms()</code></td><td>A page in the air.</td></tr>
+<tr><td><code>tooltip(id, items, page)</code><br /><code>removeTooltip(id)</code></td><td>A page as the tooltip of items.</td></tr>
+<tr><td><code>drawPage(sessionId, widthBlocks, poseStack, buffer, packedLight)</code><br /><code>drawItem(stack, context, poseStack, buffer, packedLight, spec)</code></td><td>Draws from a renderer of your own.</td></tr>
+<tr><td><code>addItemSessionFinder(finder)</code><br /><code>removeItemSessionFinder(finder)</code></td><td>Finds the session of an item that keeps it in a component of its own.</td></tr>
+<tr><td><code>addItemCondition(condition)</code><br /><code>removeItemCondition(condition)</code></td><td>Draws pages on items only while it is true.</td></tr>
+</tbody>
+</table>
+<h3><code>EnderScreenRenderer</code></h3>
+<p>The renderer that <code>Surfaces.block</code> uses. Extend it to draw a model as well.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderScreenRenderer(context)</code></td><td>Register it with NeoForge yourself.</td></tr>
+<tr><td><code>drawScreen(screen, poseStack, buffer, packedLight)</code></td><td>Draws only the page.</td></tr>
+<tr><td><code>facesCamera(screen)</code></td><td>Whether the player is in front of it.</td></tr>
+<tr><td><code>getRenderBoundingBox(screen)</code></td><td>The space it covers. Make it larger when you draw outside of it.</td></tr>
+</tbody>
+</table>
+<h3><code>Hologram</code></h3>
+<p>A page in the air, for <code>Surfaces.hologram</code>.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new Hologram(sessionId, dimension, center, widthBlocks, heightBlocks, yawDegrees, billboard, maxDistance, interactive)</code></td><td>All parts at once. Usually you begin with <code>Hologram.at</code>.</td></tr>
+<tr><td><code>at(sessionId, center, widthBlocks, heightBlocks)</code></td><td>Which session, where, and how big.</td></tr>
+<tr><td><code>in(dimension)</code></td><td>In this dimension only.</td></tr>
+<tr><td><code>asBillboard()</code><br /><code>withYaw(yawDegrees)</code></td><td>Turns to the player, or looks in a fixed direction.</td></tr>
+<tr><td><code>withMaxDistance(maxDistance)</code></td><td>Hidden farther away than this.</td></tr>
+<tr><td><code>asInteractive()</code></td><td>Players can aim at it and click.</td></tr>
+</tbody>
+</table>
+<h3><code>ItemSurfaceSpec</code></h3>
+<p>Size and place of a page on an item.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new ItemSurfaceSpec(virtualWidth, virtualHeight, widthBlocks, firstPersonWidthBlocks, anchor, yRotDegrees, handShift, left, top, zOffset)</code><br /><code>new ItemSurfaceSpec(virtualWidth, virtualHeight, widthBlocks, firstPersonWidthBlocks, anchor, yRotDegrees)</code></td><td>All parts at once.</td></tr>
+<tr><td><code>centered(virtualWidth, virtualHeight, widthBlocks)</code></td><td>In the middle of the item.</td></tr>
+<tr><td><code>onTexture(virtualWidth, virtualHeight, textureWidth, textureHeight, x, y, width)</code></td><td>On a rectangle of the texture.</td></tr>
+<tr><td><code>withHandShift()</code><br /><code>withZOffset(zOffset)</code></td><td>Moves it in the hand, or away from the model.</td></tr>
+</tbody>
+</table>
+<h3><code>ItemSurfaceSpec.Anchor</code></h3>
+<p>The point that the page is placed by.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>CENTER</code><br /><code>BOTTOM_LEFT</code><br /><code>ABSOLUTE</code></td><td>The middle, the bottom left, or the given <code>left</code> and <code>top</code>.</td></tr>
+</tbody>
+</table>
+<h3><code>TooltipPage</code></h3>
+<p>A page for <code>Surfaces.tooltip</code>.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new TooltipPage(templateId, whole, maxWidth, maxHeight, values)</code></td><td>All parts at once. Usually you begin with <code>whole</code> or <code>within</code>.</td></tr>
+<tr><td><code>whole(templateId)</code><br /><code>within(templateId)</code></td><td>The page is the whole tooltip, or a part below the name.</td></tr>
+<tr><td><code>withSize(maxWidth, maxHeight)</code></td><td>The largest size, in GUI units.</td></tr>
+<tr><td><code>withValues(values)</code></td><td>Values of the item for the page.</td></tr>
+<tr><td><code>DEFAULT_WIDTH</code><br /><code>DEFAULT_HEIGHT</code></td><td>The largest size if you give none: 240 by 240.</td></tr>
+</tbody>
+</table>
+<h2 id="settings">Settings of your mod</h2>
+<h3><code>EnderConfig</code></h3>
+<p>On a class: its fields are settings.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>title()</code></td><td>The title of the screen.</td></tr>
+<tr><td><code>fileName()</code></td><td>The file in <code>config/</code>. <code>&lt;mod id&gt;.json</code> if you give none.</td></tr>
+<tr><td><code>theme()</code><br /><code>customTemplate()</code></td><td>Another look, or a page of your own.</td></tr>
+</tbody>
+</table>
+<h3><code>ConfigEntry</code></h3>
+<p>On a field: one setting.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>category()</code><br /><code>label()</code><br /><code>description()</code></td><td>Texts. A language file can replace them.</td></tr>
+<tr><td><code>min()</code><br /><code>max()</code><br /><code>step()</code><br /><code>slider()</code></td><td>Limits of a number, and a slider for it.</td></tr>
+<tr><td><code>options()</code></td><td>The choices of a text.</td></tr>
+<tr><td><code>colorPicker()</code><br /><code>placeholder()</code><br /><code>pattern()</code></td><td>A color, a hint in the empty field, and a regular expression that a text must fit.</td></tr>
+<tr><td><code>requiresRestart()</code></td><td>Says that the game must be started again.</td></tr>
+</tbody>
+</table>
+<h3><code>EnderConfigManager</code></h3>
+<p>Reads and saves the settings.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>register(modId, configClass)</code><br /><code>register(modId, configClass, instance)</code></td><td>Registers a class and reads the file.</td></tr>
+<tr><td><code>load(modId)</code><br /><code>save(modId)</code></td><td>Reads or writes the file again.</td></tr>
+<tr><td><code>getConfig(modId)</code><br /><code>getAllConfigs()</code></td><td>What is registered.</td></tr>
+</tbody>
+</table>
+<h3><code>EnderConfigManager.RegisteredConfig</code></h3>
+<p>The settings of one mod.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new RegisteredConfig(modId, configClass, instance, configMeta, filePath)</code></td><td>Made by <code>register</code>.</td></tr>
+<tr><td><code>modId</code><br /><code>configClass</code><br /><code>instance</code><br /><code>configMeta</code><br /><code>filePath</code><br /><code>fields</code><br /><code>changeListeners</code></td><td>Its parts.</td></tr>
+<tr><td><code>addChangeListener(listener)</code><br /><code>notifyListeners()</code></td><td>Tells you when a setting was changed.</td></tr>
+<tr><td><code>getFieldsByCategory()</code></td><td>The settings by category.</td></tr>
+</tbody>
+</table>
+<h3><code>EnderConfigManager.FieldSpec</code></h3>
+<p>One setting.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new FieldSpec(key, field, targetInstance, annotation, defaultValue, category, label, description)</code></td><td>Made by <code>register</code>.</td></tr>
+<tr><td><code>getCurrentValue()</code><br /><code>getCurrentValueAsString()</code><br /><code>setFromString(rawValue)</code><br /><code>resetToDefault()</code></td><td>Reads and changes it.</td></tr>
+</tbody>
+</table>
+<h3><code>ConfigScreens</code></h3>
+<p>The settings screen. Client only.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>register(modId)</code></td><td>Opens it from the list of mods.</td></tr>
+<tr><td><code>create(parent, modId)</code></td><td>Makes the screen, to open it yourself.</td></tr>
+</tbody>
+</table>
+<h2 id="items">Items and fluids</h2>
+<h3><code>ItemText</code></h3>
+<p>Turns an item into the text that pages use. Values do it on their own.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>of(stack, registries)</code></td><td>The text, for <code>item:</code> in HTML that you build.</td></tr>
+<tr><td><code>MAX_LENGTH</code></td><td>A longer text is not shown.</td></tr>
+</tbody>
+</table>
+<h3><code>FluidAmount</code></h3>
+<p>A fluid and how much of it, in thousandths of a bucket.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new FluidAmount(fluid, amount, components)</code><br /><code>new FluidAmount(fluid, amount)</code></td><td>With data, or without.</td></tr>
+<tr><td><code>isEmpty()</code></td><td>Whether there is nothing.</td></tr>
+<tr><td><code>BUCKET</code></td><td>One bucket: 1000.</td></tr>
+</tbody>
+</table>
+</article>
+</main>
+<footer><a href="#top">↑ Back to top</a></footer>
+</body>
+</html>

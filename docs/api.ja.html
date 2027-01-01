@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>API の一覧 · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / Docs</header>
+<main>
+<nav aria-label="目次"><details open=""><summary>目次</summary>
+<a href="#server">サーバーで使うもの</a>
+<a href="#client">クライアントで使うもの</a>
+<a href="#world">ワールド・アイテム・ツールチップに出すもの</a>
+<a href="#settings">MOD の設定</a>
+<a href="#items">アイテムと液体</a>
+</details></nav>
+<article>
+<h1>API の一覧</h1>
+<p class="intro">EnderFrameLib の公開の型と、その呼び出しを、1 行ずつの説明で並べています。くわしい説明は、IDE に出る Javadoc（英語）にあります。</p>
+<p class="languages"><a href="api.html" lang="en">English</a> · 日本語 · <a href="api.zh.html" lang="zh">中文</a></p>
+<p>ここにある型は、全て <code>com.nishiyu.enderframelib.api</code> の中にあります。クライアントの型は <code>.client</code>、設定は <code>.config</code>、<code>UIState</code> は <code>.state</code> です。ほかのパッケージは、どの版でも変わることがあります。</p>
+<p>初めての人は<a href="getting-started.ja.html">使い始め</a>から読んでください。まとまった例は<a href="recipes.ja.html">よくある作り方</a>に、ページの HTML と CSS は <a href="ai-guide.md">AI 用の手引き</a>（英語。人が読んでも役に立ちます）にあります。</p>
+<h2 id="server">サーバーで使うもの</h2>
+<h3><code>EnderFrameAPI</code></h3>
+<p>サーバーのコードの入口。<code>EnderFrameAPI.get()</code> で取る。MOD の初期化か、それより後で使う。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>get()</code></td><td>API を返す。EnderFrameLib が読み込まれる前は例外になる。</td></tr>
+<tr><td><code>isAvailable()</code></td><td><code>get()</code> がもう使えるか。</td></tr>
+<tr><td><code>isInstalledFor(player)</code></td><td>このプレイヤーに EnderFrameLib があり、ページを見られるか。</td></tr>
+<tr><td><code>open(player, ui)</code></td><td>1 人のプレイヤーに画面を開く。その <code>UIState</code> を返す。開かなかったときは <code>null</code>。</td></tr>
+<tr><td><code>open(player, ui, menu)</code></td><td>アイテムのスロットのあるページを開く。</td></tr>
+<tr><td><code>hud(player, ui)</code></td><td>画面に出したままにする表示（HUD）を出す。<code>Ui</code> に固有の ID を付けると、ほかの MOD の HUD と一緒に出る。</td></tr>
+<tr><td><code>clearHud(player)</code></td><td>ID を付けずに出した HUD を消す。</td></tr>
+<tr><td><code>clearHud(player, id)</code></td><td>この ID の HUD を消す。</td></tr>
+<tr><td><code>stateOf(ui)</code></td><td>ID のあるページの状態を、誰にも見せずに取る。無ければ作る。</td></tr>
+<tr><td><code>stateOf(blockEntity, templateId)</code></td><td>ブロックの状態。ブロックが無くなると閉じる。</td></tr>
+<tr><td><code>stateOf(templateId, instanceId)</code></td><td>ブロックに属さないテンプレートの状態。使い終えたら自分で閉じる。</td></tr>
+<tr><td><code>findState(id)</code></td><td>この ID の状態。無ければ <code>null</code>。</td></tr>
+<tr><td><code>showSurface(player, ui, width, height)</code></td><td>テンプレートを、ホログラムかアイテムの上で、この大きさ（CSS のピクセル）でプレイヤーに見せる。画面は開かない。</td></tr>
+<tr><td><code>hideSurface(player, ui)</code></td><td><code>showSurface</code> で見せたものを終える。</td></tr>
+<tr><td><code>refreshSurface(blockEntity)</code></td><td>自分で作った <code>WebScreenBlockEntity</code> の形か ID が変わったときに呼ぶ。</td></tr>
+<tr><td><code>discardSurface(blockEntity)</code></td><td>そのブロックが無くなるときに呼ぶ。</td></tr>
+<tr><td><code>publish(channel, data)</code></td><td>チャンネルを見ている全てのページへ値を送る。変わった値だけが届く。</td></tr>
+<tr><td><code>addSubscriptionCheck(check)</code><br /><code>addSubscriptionCheck(check, scope)</code></td><td>チャンネルを見てよいプレイヤーを決める。全ての判定が許したときだけ見られる。</td></tr>
+<tr><td><code>removeSubscriptionCheck(check)</code></td><td>その判定を外す。</td></tr>
+<tr><td><code>allowTargetNbt(key)</code></td><td>プレイヤーが見ているブロックや生き物の NBT のうち、HUD に出せる項目を 1 つ増やす。</td></tr>
+<tr><td><code>addCommand(modId, word, build)</code></td><td><code>/ef</code> の下に、自分の MOD のコマンドを足す。</td></tr>
+<tr><td><code>registerProvider(provider)</code><br /><code>registerProvider(provider, scope)</code></td><td><code>UiProvider</code> を登録する。</td></tr>
+<tr><td><code>unregisterProvider(provider)</code></td><td>登録を外す。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderFrameAPI.SubscriptionCheck</code></h3>
+<p><code>addSubscriptionCheck</code> に渡す判定。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>allows(player, channel)</code></td><td>プレイヤーがこのチャンネルを見てよいか。</td></tr>
+</tbody>
+</table>
+<h3><code>Ui</code></h3>
+<p>どのページを出すかを書くもの。画面にも HUD にも同じものを使う。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>template(templateId)</code></td><td>クライアントのリソースにあるページ（<code>assets/&lt;mod&gt;/enderframe_ui/&lt;名前&gt;.html</code>）。サーバーは値だけを送る。</td></tr>
+<tr><td><code>datapack(uiId)</code></td><td>サーバーのデータパックにあるページ（<code>data/&lt;mod&gt;/enderframe_ui/&lt;名前&gt;.html</code>）。</td></tr>
+<tr><td><code>html(html)</code></td><td>HTML の文字列のページ。</td></tr>
+</tbody>
+</table>
+<h3><code>Ui.Template</code></h3>
+<p>テンプレートと、その持ち主。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new Template(templateId, instanceId, state, blockEntity)</code></td><td>全ての部品を一度に渡す。ふつうは <code>Ui.template</code> から始める。</td></tr>
+<tr><td><code>at(blockEntity)</code></td><td>このブロックのもの。ブロックの状態を使う。</td></tr>
+<tr><td><code>instance(instanceId)</code></td><td>ブロックに属さず、この ID を持つ。同じ ID を開いたプレイヤーは値を共有する。</td></tr>
+<tr><td><code>state(state)</code></td><td>この状態を使う。</td></tr>
+<tr><td><code>blockInstanceId(blockEntity)</code><br /><code>blockInstanceId(dimension, pos)</code></td><td>ライブラリがブロックに付ける ID。サーバーとクライアントで同じになる。</td></tr>
+</tbody>
+</table>
+<h3><code>Ui.Datapack</code></h3>
+<p>データパックのページ。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new Datapack(uiId, width, height, sessionId)</code></td><td>全ての部品を一度に渡す。ふつうは <code>Ui.datapack</code> から始める。</td></tr>
+<tr><td><code>size(width, height)</code></td><td>CSS のピクセルでの大きさ。書かなければ、ウィンドウいっぱいになる。</td></tr>
+<tr><td><code>session(sessionId)</code></td><td>固有の ID。何人かで共有するページや HUD に付ける。書かなければ、1 人のプレイヤーのものになる。</td></tr>
+</tbody>
+</table>
+<h3><code>Ui.Html</code></h3>
+<p>文字列のページ。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new Html(html, width, height, sessionId)</code></td><td>全ての部品を一度に渡す。ふつうは <code>Ui.html</code> から始める。</td></tr>
+<tr><td><code>size(width, height)</code></td><td>データパックのページと同じ。</td></tr>
+<tr><td><code>session(sessionId)</code></td><td>データパックのページと同じ。</td></tr>
+</tbody>
+</table>
+<h3><code>UIState</code></h3>
+<p>サーバーから見た、1 つのページ。値・動作・見ているプレイヤーを持つ。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>set(key, value)</code></td><td>値を変える。前と違うときだけ送る。文字・数・真偽・<code>ItemStack</code>・リスト・マップを渡せる。</td></tr>
+<tr><td><code>get(key)</code><br /><code>get(key, type)</code></td><td>値。無ければ <code>null</code>。</td></tr>
+<tr><td><code>getString(key)</code><br /><code>getInt(key, defaultValue)</code><br /><code>getLong(key, defaultValue)</code><br /><code>getDouble(key, defaultValue)</code><br /><code>getBoolean(key, defaultValue)</code></td><td>この型にした値。</td></tr>
+<tr><td><code>snapshot()</code></td><td>全ての値のコピー。</td></tr>
+<tr><td><code>toCompoundTag()</code><br /><code>load(tag)</code></td><td>全ての値を NBT にする・NBT から戻す。保存に使う。</td></tr>
+<tr><td><code>onAction(actionName, handler)</code></td><td>プレイヤーが <code>onclick="server:名前"</code> を押したときに動く。値は <code>payload.getString("Value")</code>。クライアントから届くので、必ず確かめる。</td></tr>
+<tr><td><code>setAccessValidator(validator)</code></td><td>動作の前に毎回行う判定。</td></tr>
+<tr><td><code>dispatchAction(actionName, player, payload)</code></td><td>プレイヤーが押したのと同じに、動作の処理を呼ぶ。</td></tr>
+<tr><td><code>loadHtml(html)</code></td><td>ページを差し替える。変わらない所と、打った文字・スクロールの位置は残る。</td></tr>
+<tr><td><code>loadFrom(html)</code></td><td>同じ。後でページが要るときに、もう一度聞く。</td></tr>
+<tr><td><code>resize(width, height)</code></td><td>大きさ（CSS のピクセル）を変える。</td></tr>
+<tr><td><code>setPinned(pinned)</code></td><td>誰も見ていなくても、ページを残す。</td></tr>
+<tr><td><code>addViewer(player)</code><br /><code>removeViewer(player)</code></td><td>プレイヤーにページを開く・閉じる。</td></tr>
+<tr><td><code>addSurfaceViewer(player, width, height)</code></td><td>画面を開かず、ワールドの面に見せる。</td></tr>
+<tr><td><code>hideFrom(player)</code></td><td>そのプレイヤーの全ての場所からページを消す。</td></tr>
+<tr><td><code>viewers()</code></td><td>今見ているプレイヤー。</td></tr>
+<tr><td><code>hasChanges()</code><br /><code>flush()</code></td><td>まだ送っていない変更があるか・今すぐ送る。ふつうは tick の終わりに送られる。</td></tr>
+<tr><td><code>templateId()</code><br /><code>instanceId()</code></td><td>ページの名前。</td></tr>
+<tr><td><code>close()</code><br /><code>isClosed()</code></td><td>全員のページを閉じる・閉じているか。閉じた状態は、もう使えない。</td></tr>
+</tbody>
+</table>
+<h3><code>PageMenu</code></h3>
+<p>ページのアイテムのスロット。<code>open(player, ui, menu)</code> に渡す。足した順に 0 から番号が付き、その後にプレイヤーの持ち物が続く。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>create()</code></td><td>作り始める。</td></tr>
+<tr><td><code>slot(container, index)</code><br /><code>slot(container, index, rule)</code></td><td>入れ物のスロットを 1 つ足す。</td></tr>
+<tr><td><code>slots(container)</code><br /><code>slots(container, rule)</code></td><td>入れ物のスロットを全て足す。</td></tr>
+<tr><td><code>slot(slot)</code></td><td><code>SlotItemHandler</code> など、自分で作ったスロットを足す。</td></tr>
+<tr><td><code>withoutInventory()</code></td><td>プレイヤーの持ち物を入れない。</td></tr>
+<tr><td><code>value(key, value)</code></td><td>進み具合など、tick ごとに読む値。</td></tr>
+<tr><td><code>size(width, height)</code></td><td>大きさ。CSS の 1 ピクセルが GUI の 1 単位になる。書かなければ 176 × 166。</td></tr>
+<tr><td><code>title(title)</code></td><td>ページに <code>&lt;title&gt;</code> が無いときに、ナレーターが読む名前。</td></tr>
+<tr><td><code>at(block)</code></td><td>ブロックが無くなるか、離れると閉じる。</td></tr>
+<tr><td><code>validWhile(condition)</code></td><td>答えが <code>false</code> になると閉じる。</td></tr>
+<tr><td><code>giveBack(container)</code></td><td>作業台のように、閉じたときに中のアイテムを返す。</td></tr>
+<tr><td><code>onClose(handler)</code></td><td>閉じた後に動く。</td></tr>
+</tbody>
+</table>
+<h3><code>SlotRule</code></h3>
+<p>スロットに入れてよいもの。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>accepts(items)</code></td><td>これらのアイテムだけ。</td></tr>
+<tr><td><code>acceptsIf(test)</code></td><td>サーバーの判定に通ったアイテムだけ。</td></tr>
+<tr><td><code>takeOnly()</code></td><td>取り出すだけで、入れられない。</td></tr>
+<tr><td><code>viewOnly()</code></td><td>見せるだけ。</td></tr>
+<tr><td><code>max(count)</code></td><td>入る数の上限。</td></tr>
+<tr><td><code>noShiftClick()</code></td><td>Shift を押しながらのクリックでは入らない。</td></tr>
+<tr><td><code>onTake(handler)</code></td><td>プレイヤーが取り出した後に動く。</td></tr>
+</tbody>
+</table>
+<h3><code>UiProvider</code></h3>
+<p>ID の合う全てのページを受け持つもの。サーバーを起動し直した後などに、同じ ID のページをまた出すために登録する。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>matches(id)</code></td><td>この ID を受け持つか。</td></tr>
+<tr><td><code>provide(id)</code></td><td>クライアントに頼まれたときに、ページを作る。</td></tr>
+<tr><td><code>allowsPlayer(player, id)</code></td><td>プレイヤーが見て使ってよいか。</td></tr>
+<tr><td><code>onAction(player, id, action, value, payload)</code></td><td><code>UIState.onAction</code> が受けなかった動作を受け取る。</td></tr>
+</tbody>
+</table>
+<h3><code>WebActionReceiver</code></h3>
+<p>ページの動作を自分で受け取るメニューかブロックエンティティが実装する。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>onWebServerAction(player, action, value, payload)</code></td><td>ページの動作。</td></tr>
+</tbody>
+</table>
+<h3><code>RegistrationScope</code></h3>
+<p>登録がいつまで続くか。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>GAME</code></td><td>ゲームが終わるまで。MOD の初期化で使う。</td></tr>
+<tr><td><code>SERVER</code></td><td>サーバーが止まるまで。ワールドごとに動くコードで使う。</td></tr>
+</tbody>
+</table>
+<h2 id="client">クライアントで使うもの</h2>
+<h3><code>EnderFrameClientAPI</code></h3>
+<p>クライアントのコードの入口。サーバーに EnderFrameLib が無くても使える。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>get()</code><br /><code>isAvailable()</code></td><td>API と、もう使えるか。</td></tr>
+<tr><td><code>isInstalledOnServer()</code></td><td>サーバーにも EnderFrameLib があり、ページの送るものが届くか。</td></tr>
+<tr><td><code>open(ui)</code><br /><code>hud(ui)</code></td><td>ページを画面か HUD として出す。<code>Ui.html(…)</code> を渡す。</td></tr>
+<tr><td><code>find(sessionId)</code></td><td>この ID の、開いているセッション。無ければ <code>null</code>。</td></tr>
+<tr><td><code>registerVariable(key, value)</code><br /><code>unregisterVariable(key)</code></td><td>どのページからも <code>{{@key}}</code> で出せる値。</td></tr>
+<tr><td><code>addPageExtension(factory)</code><br /><code>removePageExtension(factory)</code></td><td>全てのページに、独自の要素や、動きのある属性を足す。</td></tr>
+<tr><td><code>addTemplateSource(source)</code><br /><code>removeTemplateSource(source)</code></td><td>ファイルではなく、コードで作るテンプレート。</td></tr>
+<tr><td><code>addCommand(modId, word, build)</code></td><td>クライアントで動く、<code>/ef</code> の下のコマンド。</td></tr>
+</tbody>
+</table>
+<h3><code>ClientSession</code></h3>
+<p>クライアントが開いたページ。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>id()</code></td><td>ID。</td></tr>
+<tr><td><code>document()</code></td><td>今の DOM。ページのスレッド（<code>post</code>・タイマー・リスナーの中）だけで使う。</td></tr>
+<tr><td><code>post(task)</code></td><td>ページのスレッドで動かす。</td></tr>
+<tr><td><code>requestAnimationFrame(callback)</code><br /><code>setTimeout(task, delayMs)</code><br /><code>setInterval(task, intervalMs)</code><br /><code>cancel(handle)</code></td><td>ブラウザと同じタイマー。ページと一緒に終わる。</td></tr>
+<tr><td><code>setRunsWhenHidden(runs)</code></td><td>見えない間も、ページを動かし続ける。</td></tr>
+<tr><td><code>close()</code></td><td>閉じる。</td></tr>
+</tbody>
+</table>
+<h3><code>AbstractEnderScreen</code>, <code>AbstractEnderContainerScreen</code>, <code>EnderPageWidget</code></h3>
+<p>3 つに共通のもの。どれかを継承する。順に、画面・スロットのある画面・ほかの画面の一部に置くページ。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>setHtmlResource(location)</code></td><td>ページをリソースから読む。</td></tr>
+<tr><td><code>buildInitialHtml()</code></td><td>または、これを上書きして HTML を返す。</td></tr>
+<tr><td><code>registerWebActions()</code></td><td>上書きして、動作と値を登録する。ページを読むたびに呼ばれる。</td></tr>
+<tr><td><code>onAction(actionName, handler)</code></td><td><code>onclick="名前"</code> で動く。</td></tr>
+<tr><td><code>onActionPrefix(prefix, handler)</code></td><td>この文字で始まる全ての動作で動き、残りを受け取る。</td></tr>
+<tr><td><code>onWebAction(action, clickedElement, mouseButton)</code></td><td>動作のクリックの全て。</td></tr>
+<tr><td><code>onWebInputChanged(elementId, newText)</code><br /><code>onWebInputSubmitted(elementId, text)</code></td><td>プレイヤーが欄に打った・欄で Enter を押した。</td></tr>
+<tr><td><code>onWebDrop(draggedId, dropTargetId, dropAction)</code></td><td>プレイヤーが <code>draggable</code> の要素を、ほかの要素に落とした。</td></tr>
+<tr><td><code>reloadWebUI()</code><br /><code>closeWebUI()</code></td><td>ページを読み直す・画面はそのままでページだけを閉じる。</td></tr>
+</tbody>
+</table>
+<h3><code>AbstractEnderScreen</code>, <code>AbstractEnderContainerScreen</code></h3>
+<p>2 種類の画面に共通のもの。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>setViewportMarginRatio(ratio)</code></td><td>ページがウィンドウのうちどれだけまで使うか（0.1〜1）。</td></tr>
+<tr><td><code>updateViewportTransform()</code></td><td>ページの場所を決める。ウィンドウの大きさで余白を変えるときに上書きする。</td></tr>
+<tr><td><code>toWebX(mouseX)</code><br /><code>toWebY(mouseY)</code></td><td>GUI の単位から CSS のピクセルへ。</td></tr>
+</tbody>
+</table>
+<h3><code>AbstractEnderScreen</code></h3>
+<p>ページの画面。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new AbstractEnderScreen(title)</code><br /><code>new AbstractEnderScreen(title, htmlResource)</code></td><td>ウィンドウいっぱいのページ。</td></tr>
+<tr><td><code>new AbstractEnderScreen(title, sessionId)</code><br /><code>new AbstractEnderScreen(title, sessionId, virtualWidth, virtualHeight)</code></td><td>大きさの決まったページ。ウィンドウに合わせて拡大・縮小する。</td></tr>
+<tr><td><code>DEFAULT_WIDTH</code><br /><code>DEFAULT_HEIGHT</code></td><td>大きさを書かないときの大きさ。854 × 480。</td></tr>
+</tbody>
+</table>
+<h3><code>AbstractEnderContainerScreen</code></h3>
+<p>自分で作ったメニューの画面。スロットは <code>data-slot="番号"</code> の要素の上に乗る。多くの機械は、画面を書かずに <code>PageMenu</code> で足りる。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new AbstractEnderContainerScreen(menu, playerInventory, title)</code><br /><code>new AbstractEnderContainerScreen(menu, playerInventory, title, sessionId)</code></td><td>ウィンドウいっぱいのページ。</td></tr>
+<tr><td><code>new AbstractEnderContainerScreen(menu, playerInventory, title, templateId, instanceId)</code></td><td>テンプレート。</td></tr>
+<tr><td><code>new AbstractEnderContainerScreen(menu, playerInventory, title, sessionId, virtualWidth, virtualHeight)</code><br /><code>new AbstractEnderContainerScreen(menu, playerInventory, title, templateId, instanceId, virtualWidth, virtualHeight)</code></td><td>大きさの決まったもの。</td></tr>
+<tr><td><code>getTemplateId()</code></td><td>テンプレート。無ければ <code>null</code>。</td></tr>
+<tr><td><code>placeSlots()</code><br /><code>moveSlot(slot, webX, webY)</code></td><td><code>placeSlots</code> を上書きし、<code>moveSlot</code> でスロットをほかの場所に置く。</td></tr>
+<tr><td><code>slotAt(mouseX, mouseY)</code></td><td>マウスの下のスロット。<code>null</code> を返すと、クリックはページに届く。</td></tr>
+<tr><td><code>getWebExclusionZones()</code><br /><code>getHoveredWebIngredient(mouseX, mouseY)</code><br /><code>getGhostTargets()</code></td><td>レシピビューアーがページに聞くこと。</td></tr>
+<tr><td><code>acceptGhostIngredientDrop(elementId, ingredient)</code><br /><code>acceptGhostResource(elementId, fluid, resourceId, ingredient)</code><br /><code>onWebGhostDrop(elementId, ingredient, resourceId)</code></td><td>レシピビューアーから、アイテムか液体が要素に落とされた。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderPageWidget</code></h3>
+<p>画面の一部に置くページ。Minecraft やほかの MOD の画面にも置ける。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderPageWidget(screen, sessionId, x, y, width, height)</code><br /><code>new EnderPageWidget(screen, sessionId, x, y, width, height, htmlResource)</code></td><td>場所と大きさは GUI の単位。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderScreen</code></h3>
+<p>画面とウィジェットが、自分のページにできること。Minecraft のスレッドで呼ぶ。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>state()</code></td><td>ページの値。<code>ScreenState</code> を見る。</td></tr>
+<tr><td><code>sendServerAction(actionName)</code><br /><code>sendServerAction(actionName, value)</code></td><td><code>onclick="server:名前"</code> と同じに、動作をサーバーへ送る。</td></tr>
+<tr><td><code>readInputValue(id, receiver)</code></td><td>打った文字が全て届いてから、欄を読む。保存や送信の前に使う。</td></tr>
+<tr><td><code>getInputValue(id)</code><br /><code>getTextareaValue(id)</code></td><td>今の欄の値。表示に使う。</td></tr>
+<tr><td><code>setInputValue(id, value)</code><br /><code>setTextareaValue(id, value)</code></td><td>欄を書き換える。</td></tr>
+<tr><td><code>focusWebInput(id, value)</code><br /><code>unfocusWebInput()</code></td><td>欄にカーソルを入れる・ページから出す。</td></tr>
+<tr><td><code>setElementText(id, text)</code><br /><code>setInnerHtml(id, html)</code><br /><code>setStyle(id, property, value)</code><br /><code>setAttribute(id, attribute, value)</code></td><td>要素を書き換える。プレイヤーの書いた文字を <code>setInnerHtml</code> に渡さない。</td></tr>
+<tr><td><code>addClass(id, cls)</code><br /><code>removeClass(id, cls)</code><br /><code>toggleClass(id, cls, enable)</code></td><td>要素のクラスを変える。</td></tr>
+<tr><td><code>onView(task)</code></td><td>ページのスレッドで、DOM の全体を使って動かす。</td></tr>
+<tr><td><code>getCanvas(canvasId)</code><br /><code>getScene(sceneId)</code></td><td><code>&lt;canvas&gt;</code> に描く・<code>&lt;mc-scene&gt;</code> にブロックを置く。</td></tr>
+<tr><td><code>elementBounds(id)</code><br /><code>toScreenRect(webX, webY, webW, webH)</code><br /><code>getWebViewportBounds()</code><br /><code>getGuiScaleFactor()</code></td><td>場所と大きさ。CSS のピクセルと GUI の単位。</td></tr>
+<tr><td><code>getVirtualWidth()</code><br /><code>getVirtualHeight()</code></td><td>ページの大きさ（CSS のピクセル）。</td></tr>
+<tr><td><code>getWebSessionId()</code></td><td>セッションの ID。</td></tr>
+</tbody>
+</table>
+<h3><code>ScreenState</code></h3>
+<p>クライアントでの、ページの値。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>set(key, value)</code></td><td>値を入れる。</td></tr>
+<tr><td><code>setList(key, rows)</code></td><td><code>data-for</code> の行を入れる。</td></tr>
+<tr><td><code>bind(key, supplier)</code></td><td>フレームごとに値を読む。</td></tr>
+<tr><td><code>watch(key, listener)</code></td><td>値が変わると知らせる（打って変わったときも）。</td></tr>
+<tr><td><code>get(key)</code><br /><code>getInt(key, fallback)</code><br /><code>getFloat(key, fallback)</code><br /><code>getBoolean(key)</code></td><td>値を読む。</td></tr>
+<tr><td><code>remove(key)</code></td><td>値を消す。</td></tr>
+</tbody>
+</table>
+<h3><code>BlockScene</code></h3>
+<p><code>&lt;mc-scene&gt;</code> のブロック。<code>getScene</code> で取る。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>setBlock(x, y, z, state)</code><br /><code>fillBlocks(x1, y1, z1, x2, y2, z2, state)</code></td><td>ブロックを置く。<code>setBlock</code> には <code>minecraft:stone</code> などの ID も渡せる。</td></tr>
+<tr><td><code>clear()</code></td><td>全て消す。</td></tr>
+<tr><td><code>highlightBlock(x, y, z, argbColor)</code><br /><code>clearHighlights()</code><br /><code>setBlockLabel(x, y, z, label)</code></td><td>ブロックに色や文字の印を付ける。</td></tr>
+<tr><td><code>setMaxVisibleY(maxY)</code><br /><code>getMaxVisibleY()</code></td><td>上の段を隠す。</td></tr>
+<tr><td><code>setRotation(pitch, yaw)</code><br /><code>addRotation(deltaPitch, deltaYaw)</code><br /><code>setZoom(zoom)</code><br /><code>addZoom(deltaZoom)</code><br /><code>addPan(dx, dy)</code><br /><code>resetCamera()</code><br /><code>setAutoRotate(enable)</code></td><td>カメラを動かす。</td></tr>
+</tbody>
+</table>
+<h3><code>Canvas2DContext</code></h3>
+<p><code>&lt;canvas&gt;</code> に描く。<code>getCanvas</code> で取る。色は ARGB。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>draw(painter)</code><br /><code>context2d()</code></td><td>ブラウザと同じ、標準の 2D の描画。</td></tr>
+<tr><td><code>resize(width, height)</code><br /><code>clear()</code></td><td>大きさを変える・消す。</td></tr>
+<tr><td><code>fillRect(x, y, w, h, argbColor)</code><br /><code>fillRoundedRect(x, y, w, h, radius, argbColor)</code><br /><code>drawCircle(cx, cy, radius, thickness, argbColor)</code></td><td>図形。</td></tr>
+<tr><td><code>drawLine(x1, y1, x2, y2, thickness, argbColor)</code><br /><code>drawBezier(x1, y1, cx1, cy1, cx2, cy2, x2, y2, thickness, argbColor)</code><br /><code>drawArrow(x1, y1, x2, y2, thickness, headSize, argbColor)</code><br /><code>drawNodeLink(x1, y1, x2, y2, thickness, argbColor)</code></td><td>線。</td></tr>
+<tr><td><code>drawSparkline(normalizedValues, areaX, areaY, areaW, areaH, thickness, lineColor, fillColor)</code></td><td>0〜1 の値の小さなグラフ。</td></tr>
+<tr><td><code>drawText(text, x, y, argbColor, scale)</code></td><td>文字。</td></tr>
+</tbody>
+</table>
+<h3><code>GhostDropTarget</code></h3>
+<p>レシピビューアーからアイテムを受け取る要素。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new GhostDropTarget(elementId, screenBounds, onDropHandler)</code></td><td>要素と、GUI の単位での場所。</td></tr>
+<tr><td><code>accept(ingredient)</code></td><td><code>ItemStack</code> か <code>FluidAmount</code> を落とす。</td></tr>
+</tbody>
+</table>
+<h2 id="world">ワールド・アイテム・ツールチップに出すもの</h2>
+<h3><code>EnderScreenBlock</code></h3>
+<p>隣り合うと 1 枚の画面にまとまるブロック。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderScreenBlock(properties, entityType)</code></td><td>継承するか、そのまま使う。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderScreenBlockEntity</code></h3>
+<p>そのブロックのブロックエンティティ。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderScreenBlockEntity(type, pos, state)</code></td><td>自分のページのために継承する。</td></tr>
+<tr><td><code>draw(level, starts)</code></td><td>これらの場所とつながったブロックを画面にする。それまでは何も映らない。</td></tr>
+<tr><td><code>onScreenState(state)</code></td><td>上書きして、初めの値を入れ、動作を登録する。値はブロックと一緒に保存される。</td></tr>
+<tr><td><code>onScreenFormed(width, height)</code></td><td>画面の形（ブロックの数）が決まったときに呼ばれる。</td></tr>
+<tr><td><code>screenState()</code></td><td>画面全体の状態。</td></tr>
+<tr><td><code>clearScreen()</code></td><td>画面を終える。</td></tr>
+<tr><td><code>setFacing(facing)</code><br /><code>neighborsInPlane()</code></td><td>向きと、隣の 4 か所。</td></tr>
+<tr><td><code>setCustomSessionId(sessionId)</code><br /><code>getCustomSessionId()</code><br /><code>setCustomTemplateId(templateId)</code></td><td>クラスで決めたものと違うページを映す。</td></tr>
+<tr><td><code>setDatapackUi(uiId, uiWidth, uiHeight)</code><br /><code>getDatapackUiId()</code><br /><code>getUiWidth()</code><br /><code>getUiHeight()</code></td><td>データパックのページを映す。</td></tr>
+<tr><td><code>MAX_SIZE</code></td><td>1 つの向きの最大のブロック数。16。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderScreenItem</code></h3>
+<p>タブレットのように、ページの映るアイテム。見るだけで、操作はできない。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderScreenItem(properties)</code></td><td>登録し、<code>Surfaces.item</code> で描く。</td></tr>
+<tr><td><code>createStack(sessionId)</code></td><td>このセッションを映すアイテムを作る。</td></tr>
+<tr><td><code>SESSION_KEY</code></td><td>カスタムデータの中での、セッションの名前。</td></tr>
+</tbody>
+</table>
+<h3><code>WebScreenBlockEntity</code></h3>
+<p><code>EnderScreenBlockEntity</code> を継承せずに、画面のあるブロックエンティティを作るときに実装する。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>isMaster()</code><br /><code>getScreenMasterPos()</code><br /><code>getFacing()</code><br /><code>getScreenWidth()</code><br /><code>getScreenHeight()</code></td><td>画面の形（ブロックの数）。基準は左下のブロック。</td></tr>
+<tr><td><code>getSessionId()</code><br /><code>getTemplateId()</code></td><td>どのページを映すか。</td></tr>
+<tr><td><code>onStateCreated(state)</code></td><td>ここで動作を登録し、値を戻す。</td></tr>
+<tr><td><code>isActive()</code></td><td>何かを映しているか。</td></tr>
+<tr><td><code>isInteractive()</code></td><td>プレイヤーがページを操作できるか。</td></tr>
+<tr><td><code>getPixelsPerBlock()</code></td><td>1 ブロックあたりの CSS のピクセル。変えなければ 64。</td></tr>
+<tr><td><code>getFrameIntervalMs()</code></td><td>次の絵までの最短の時間（ミリ秒）。</td></tr>
+<tr><td><code>runsWhenHidden()</code></td><td>誰も見ていない間も動くか。</td></tr>
+<tr><td><code>getLinkedSpeakers()</code></td><td>音を出すブロック。</td></tr>
+</tbody>
+</table>
+<h3><code>Surfaces</code></h3>
+<p>ワールドにページを出す。クライアントだけで使う。<code>block</code> と <code>item</code> は MOD のコンストラクターで呼ぶ。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>block(type)</code></td><td>ブロックエンティティの画面を描く。</td></tr>
+<tr><td><code>item(item, spec)</code><br /><code>item(item, spec, baseModel)</code><br /><code>item(item, spec, baseModel, drawPage)</code></td><td>アイテムにページを描く。モデルに重ねる・描く場面を選ぶこともできる。</td></tr>
+<tr><td><code>map(predicate, spec)</code></td><td>開いた地図にページを重ねる。</td></tr>
+<tr><td><code>hologram(id, hologram)</code><br /><code>removeHologram(id)</code><br /><code>clearHolograms()</code></td><td>空中に浮かぶページ。</td></tr>
+<tr><td><code>tooltip(id, items, page)</code><br /><code>removeTooltip(id)</code></td><td>アイテムのツールチップにするページ。</td></tr>
+<tr><td><code>drawPage(sessionId, widthBlocks, poseStack, buffer, packedLight)</code><br /><code>drawItem(stack, context, poseStack, buffer, packedLight, spec)</code></td><td>自分のレンダラーから描く。</td></tr>
+<tr><td><code>addItemSessionFinder(finder)</code><br /><code>removeItemSessionFinder(finder)</code></td><td>セッションの ID を独自のコンポーネントに持つアイテムから、ID を見つける。</td></tr>
+<tr><td><code>addItemCondition(condition)</code><br /><code>removeItemCondition(condition)</code></td><td>真の間だけ、アイテムのページを描く。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderScreenRenderer</code></h3>
+<p><code>Surfaces.block</code> が使うレンダラー。モデルも描くときに継承する。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderScreenRenderer(context)</code></td><td>NeoForge に自分で登録する。</td></tr>
+<tr><td><code>drawScreen(screen, poseStack, buffer, packedLight)</code></td><td>ページだけを描く。</td></tr>
+<tr><td><code>facesCamera(screen)</code></td><td>プレイヤーが画面の前側にいるか。</td></tr>
+<tr><td><code>getRenderBoundingBox(screen)</code></td><td>画面の占める範囲。外にも描くときは広げる。</td></tr>
+</tbody>
+</table>
+<h3><code>Hologram</code></h3>
+<p>空中に浮かぶページ。<code>Surfaces.hologram</code> に渡す。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new Hologram(sessionId, dimension, center, widthBlocks, heightBlocks, yawDegrees, billboard, maxDistance, interactive)</code></td><td>全ての部品を一度に渡す。ふつうは <code>Hologram.at</code> から始める。</td></tr>
+<tr><td><code>at(sessionId, center, widthBlocks, heightBlocks)</code></td><td>どのセッションを、どこに、どの大きさで出すか。</td></tr>
+<tr><td><code>in(dimension)</code></td><td>このディメンションだけに出す。</td></tr>
+<tr><td><code>asBillboard()</code><br /><code>withYaw(yawDegrees)</code></td><td>いつもプレイヤーの方を向く・決まった向きにする。</td></tr>
+<tr><td><code>withMaxDistance(maxDistance)</code></td><td>これより遠いと出さない。</td></tr>
+<tr><td><code>asInteractive()</code></td><td>プレイヤーが狙って押せる。</td></tr>
+</tbody>
+</table>
+<h3><code>ItemSurfaceSpec</code></h3>
+<p>アイテムの上での、ページの大きさと場所。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new ItemSurfaceSpec(virtualWidth, virtualHeight, widthBlocks, firstPersonWidthBlocks, anchor, yRotDegrees, handShift, left, top, zOffset)</code><br /><code>new ItemSurfaceSpec(virtualWidth, virtualHeight, widthBlocks, firstPersonWidthBlocks, anchor, yRotDegrees)</code></td><td>全ての部品を一度に渡す。</td></tr>
+<tr><td><code>centered(virtualWidth, virtualHeight, widthBlocks)</code></td><td>アイテムの真ん中。</td></tr>
+<tr><td><code>onTexture(virtualWidth, virtualHeight, textureWidth, textureHeight, x, y, width)</code></td><td>テクスチャの、決まった四角の上。</td></tr>
+<tr><td><code>withHandShift()</code><br /><code>withZOffset(zOffset)</code></td><td>手に持ったときにずらす・モデルから離す。</td></tr>
+</tbody>
+</table>
+<h3><code>ItemSurfaceSpec.Anchor</code></h3>
+<p>ページを置く基準の点。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>CENTER</code><br /><code>BOTTOM_LEFT</code><br /><code>ABSOLUTE</code></td><td>真ん中・左下・渡した <code>left</code> と <code>top</code>。</td></tr>
+</tbody>
+</table>
+<h3><code>TooltipPage</code></h3>
+<p><code>Surfaces.tooltip</code> に渡すページ。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new TooltipPage(templateId, whole, maxWidth, maxHeight, values)</code></td><td>全ての部品を一度に渡す。ふつうは <code>whole</code> か <code>within</code> から始める。</td></tr>
+<tr><td><code>whole(templateId)</code><br /><code>within(templateId)</code></td><td>ページがツールチップの全体になる・名前の下の一部になる。</td></tr>
+<tr><td><code>withSize(maxWidth, maxHeight)</code></td><td>最大の大きさ（GUI の単位）。</td></tr>
+<tr><td><code>withValues(values)</code></td><td>アイテムから作る、ページの値。</td></tr>
+<tr><td><code>DEFAULT_WIDTH</code><br /><code>DEFAULT_HEIGHT</code></td><td>書かないときの最大の大きさ。240 × 240。</td></tr>
+</tbody>
+</table>
+<h2 id="settings">MOD の設定</h2>
+<h3><code>EnderConfig</code></h3>
+<p>クラスに付けると、その項目が設定になる。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>title()</code></td><td>画面の題。</td></tr>
+<tr><td><code>fileName()</code></td><td><code>config/</code> の中のファイル。書かなければ <code>&lt;MOD の ID&gt;.json</code>。</td></tr>
+<tr><td><code>theme()</code><br /><code>customTemplate()</code></td><td>見た目を替える・自分のページにする。</td></tr>
+</tbody>
+</table>
+<h3><code>ConfigEntry</code></h3>
+<p>項目に付けると、1 つの設定になる。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>category()</code><br /><code>label()</code><br /><code>description()</code></td><td>文字。言語ファイルがあれば、そちらを使う。</td></tr>
+<tr><td><code>min()</code><br /><code>max()</code><br /><code>step()</code><br /><code>slider()</code></td><td>数の範囲と、つまみにするか。</td></tr>
+<tr><td><code>options()</code></td><td>選べる文字。</td></tr>
+<tr><td><code>colorPicker()</code><br /><code>placeholder()</code><br /><code>pattern()</code></td><td>色を選ぶ・空の欄に出す説明・文字が合うべき正規表現。</td></tr>
+<tr><td><code>requiresRestart()</code></td><td>ゲームの再起動が要ることを知らせる。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderConfigManager</code></h3>
+<p>設定を読み書きする。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>register(modId, configClass)</code><br /><code>register(modId, configClass, instance)</code></td><td>クラスを登録し、ファイルを読む。</td></tr>
+<tr><td><code>load(modId)</code><br /><code>save(modId)</code></td><td>ファイルを読み直す・書き出す。</td></tr>
+<tr><td><code>getConfig(modId)</code><br /><code>getAllConfigs()</code></td><td>登録した設定。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderConfigManager.RegisteredConfig</code></h3>
+<p>1 つの MOD の設定。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new RegisteredConfig(modId, configClass, instance, configMeta, filePath)</code></td><td><code>register</code> が作る。</td></tr>
+<tr><td><code>modId</code><br /><code>configClass</code><br /><code>instance</code><br /><code>configMeta</code><br /><code>filePath</code><br /><code>fields</code><br /><code>changeListeners</code></td><td>中身。</td></tr>
+<tr><td><code>addChangeListener(listener)</code><br /><code>notifyListeners()</code></td><td>設定が変わったら知らせる。</td></tr>
+<tr><td><code>getFieldsByCategory()</code></td><td>分類ごとの設定。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderConfigManager.FieldSpec</code></h3>
+<p>1 つの設定。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new FieldSpec(key, field, targetInstance, annotation, defaultValue, category, label, description)</code></td><td><code>register</code> が作る。</td></tr>
+<tr><td><code>getCurrentValue()</code><br /><code>getCurrentValueAsString()</code><br /><code>setFromString(rawValue)</code><br /><code>resetToDefault()</code></td><td>読み書きする。</td></tr>
+</tbody>
+</table>
+<h3><code>ConfigScreens</code></h3>
+<p>設定の画面。クライアントだけで使う。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>register(modId)</code></td><td>MOD の一覧から開けるようにする。</td></tr>
+<tr><td><code>create(parent, modId)</code></td><td>自分で開くために、画面を作る。</td></tr>
+</tbody>
+</table>
+<h2 id="items">アイテムと液体</h2>
+<h3><code>ItemText</code></h3>
+<p>アイテムを、ページで使う文字にする。値に入れたときは、自動でこの形になる。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>of(stack, registries)</code></td><td>自分で組み立てる HTML の <code>item:</code> に使う文字。</td></tr>
+<tr><td><code>MAX_LENGTH</code></td><td>これより長い文字は出ない。</td></tr>
+</tbody>
+</table>
+<h3><code>FluidAmount</code></h3>
+<p>液体と、その量（バケツの 1000 分の 1 が単位）。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new FluidAmount(fluid, amount, components)</code><br /><code>new FluidAmount(fluid, amount)</code></td><td>データのあるもの・無いもの。</td></tr>
+<tr><td><code>isEmpty()</code></td><td>空か。</td></tr>
+<tr><td><code>BUCKET</code></td><td>バケツ 1 杯。1000。</td></tr>
+</tbody>
+</table>
+</article>
+</main>
+<footer><a href="#top">↑ 先頭へ</a></footer>
+</body>
+</html>

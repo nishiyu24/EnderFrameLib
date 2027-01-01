@@ -438,11 +438,15 @@ if (otherMc) {
     dependencies { bulixArtifacts.each { a -> localRuntime "${bulixGroup}:${a}:${bulix_version}" } }
 }
 
-// AI のツールの一覧に、DevTools の版を入れる（EF13-8。ゲームの外で動く側は、ほかに版を知る口が無い）
+// AI のツールの一覧に、DevTools の版を入れる（EF13-8。ゲームの外で動く側は、ほかに版を知る口が無い）。AI 用の手引きは、ツールからも読めるように JAR に入れる（EF13-6）
 tasks.named(sourceSets.devtools.processResourcesTaskName) {
     def version = mod_version
     inputs.property('version', version)
     filesMatching('**/mcp/tools.json') { filter { String line -> line.replace('@version@', version) } }
+    from('docs/ai-guide.md') {
+        into 'assets/enderframelib_devtools/mcp'
+        rename { 'guide.md' }
+    }
 }
 
 // 3 つの MOD の neoforge.mods.toml
@@ -564,6 +568,7 @@ def devtoolsTest = tasks.register('devtoolsTest', Test) {
     useJUnitPlatform()
     testClassesDirs = sourceSets.devtoolsTest.output.classesDirs
     classpath = sourceSets.devtoolsTest.runtimeClasspath
+    inputs.dir('docs').withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('guides') // 例を動かす（GuidePagesTest・AiGuideTest）
     testLogging { showStandardStreams = true }
 }
 tasks.named('check') { dependsOn(devtoolsTest) }

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>入门（Minecraft 1.21.1 的 NeoForge 模组） · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / Docs</header>
+<main>
+<nav aria-label="目录"><details open=""><summary>目录</summary>
+<a href="#section-3">不写模组也能显示页面</a>
+<a href="#section-1">安装</a>
+<a href="#section-2">最短的示例</a>
+<a href="#next">接下来阅读</a>
+</details></nav>
+<article>
+<h1>入门（Minecraft 1.21.1 的 NeoForge 模组）</h1>
+<p class="intro">安装 NeoForge 模组，并在 Minecraft 1.21.1 中打开由服务器驱动的界面。</p>
+<p class="languages"><a href="getting-started.html" lang="en">English</a> · <a href="getting-started.ja.html" lang="ja">日本語</a> · 中文</p>
+<blockquote>
+<p>如果你要找的是不需要 Minecraft 的<strong>纯 Java 绘制引擎</strong>（<code>:core</code> 以及它的 GPU、窗口和桌面模块），请阅读 <a href="https://github.com/bulixengine/bulix/blob/dev/core/README.md">core/README.md</a> 和 <a href="https://github.com/bulixengine/bulix/blob/dev/docs/standalone-viewer.html">standalone-viewer.html</a>。</p>
+</blockquote>
+<h2 id="section-3">不写模组也能显示页面</h2>
+<p>在游戏文件夹（<code>mods/</code> 所在的位置）中新建 <code>enderframelib/pages/</code>，把文件放进去，然后打开它。不需要模组、
+资源包或重新启动。</p>
+<pre><code class="language-text">&lt;game folder&gt;/enderframelib/pages/
+├── shop.html
+├── style.css
+└── img/coin.png
+</code></pre>
+<pre><code class="language-html">&lt;!-- shop.html --&gt;
+&lt;link rel="stylesheet" href="style.css"&gt;
+&lt;h1&gt;&lt;img src="img/coin.png"&gt; Shop&lt;/h1&gt;
+&lt;button onclick="server:buy"&gt;Buy&lt;/button&gt;
+</code></pre>
+<ul>
+<li>这个页面的 ID 是 <code>pages:shop</code>，子文件夹中的页面则是 <code>pages:menu/shop</code>。凡是需要 ID 的地方都可以使用：
+<code>/ef open @s pages:shop</code>、<code>/ef hud set</code>、<code>Ui.template("pages:shop")</code>、<code>Ui.datapack("pages:shop")</code>。与 Minecraft 的其他名称一样，名称只能使用小写字母、
+数字和 <code>_ - .</code>。<code>.htm</code> 和 <code>.md</code> 文件也可以使用。</li>
+<li>保存文件后，所有使用它的已打开页面会在大约一秒内改变。新文件也会立即被找到。</li>
+<li>其他文件从页面所在的文件夹开始查找：<code>style.css</code>、<code>../common.css</code>、<code>img/coin.png</code>。视频需要写
+完整名称，例如 <code>pages:intro.mp4</code>。</li>
+<li>在服务器上，<code>/ef</code> 命令和 <code>Ui.datapack</code> 使用服务器的文件夹。玩家会收到 HTML、CSS 和
+图片，自己不需要准备文件。图片可以是 <code>.png</code>、<code>.jpg</code>、<code>.gif</code> 或 <code>.svg</code>，每个最大 2 MB。图片在页面使用时发送，并分成小块以免游戏卡顿，
+每次进入服务器只发送一次。修改文件后，已打开的页面会显示新的图片。</li>
+<li>数据包中与页面放在一起的图片也一样（<code>data/mypack/enderframe_ui/img/coin.png</code>，在其他位置写 <code>mypack:img/coin.png</code>）；
+修改后需要 <code>/reload</code>。能看到服务器页面的玩家可以按名称请求这些文件夹中的任何图片，所以不要在里面存放秘密。
+视频和声音不会被发送：请使用资源包或互联网。</li>
+<li>如果资源包中有相同 ID 的页面，则使用这个文件夹中的页面。文件夹之外的文件永远不会被读取，即使通过
+链接也不行。</li>
+</ul>
+<hr />
+<h2 id="section-1">安装</h2>
+<p>最快的开始方式是示例模组 <a href="../examples/tiny-quarry/README.md">examples/tiny-quarry</a>：一个小型放置游戏，包含一个方块、一个带有不断成长的
+3D 采石场的页面，以及保存、翻译和测试。它是独立的项目，可以直接复制文件夹再修改。要把 EnderFrameLib 加入已有的模组，
+请继续阅读。</p>
+<p>在 EnderFrameLib 的文件夹中运行 <code>bash scripts/engine-repo.sh build/engine-repo</code>，下载并校验 Bulix 的三个模块。然后运行 <code>./gradlew publish</code>，把模组发布到 <code>build/repo</code>。在 Windows 上使用 <code>gradlew.bat</code>。在自己的模组项目中，让 Gradle 指向这两个仓库。</p>
+<pre><code class="language-gradle">repositories {
+    maven { url = &quot;file:///path/to/EnderFrameLib/build/repo&quot; }
+    maven { url = &quot;file:///path/to/EnderFrameLib/build/engine-repo&quot; }
+    mavenCentral()
+}
+
+dependencies {
+    implementation &quot;com.nishiyu.enderframelib:enderframelib:2.0.0&quot;
+}
+</code></pre>
+<p>开发时，可以再加一行来使用 <a href="commands-and-devkit.html#section-3">EnderFrameLib DevTools</a>（英文）。你发布的模组
+不会依赖它，玩家也不需要它：</p>
+<pre><code class="language-gradle">configurations { runtimeClasspath.extendsFrom localRuntime } // skip this if your build has it already
+
+dependencies {
+    localRuntime &quot;com.nishiyu.enderframelib:enderframelib_devtools:2.0.0&quot; // always the version of enderframelib
+}
+</code></pre>
+<p>然后在游戏中按 F12，右侧会打开一个<a href="commands-and-devkit.html#devtools-panel">面板</a>（英文），其中有页面的元素、
+页面中的错误、每一帧的时间以及所有工具。它在其他任何界面上也能使用。</p>
+<p>还要在 <code>neoforge.mods.toml</code> 中声明对 EnderFrameLib 的依赖：</p>
+<pre><code class="language-toml">[[dependencies.yourmod]]
+modId = &quot;enderframelib&quot;
+type = &quot;required&quot;
+versionRange = &quot;[2.0.0,)&quot;
+ordering = &quot;AFTER&quot;
+side = &quot;BOTH&quot;
+</code></pre>
+<p>需要 Minecraft 1.21.1、NeoForge 21.1.248 或更新版本（已测试到 21.1.269）以及 Java 21。</p>
+<p>只有一方装有 EnderFrameLib 时会怎样：</p>
+<table>
+<thead><tr><th>玩家</th><th>服务器</th><th></th></tr></thead>
+<tbody>
+<tr><td>有本模组</td><td>原版 Minecraft，或没有本模组的 NeoForge</td><td>可以加入。<a href="client-and-hybrid.html#section-1">由客户端代码打开的界面和 HUD</a>（英文）可以使用。</td></tr>
+<tr><td>原版 Minecraft，或没有本模组的 NeoForge</td><td>有本模组</td><td>可以加入，但不会显示页面。</td></tr>
+<tr><td>本模组的其他版本</td><td>有本模组</td><td>无法加入。画面会显示两个版本。</td></tr>
+</tbody>
+</table>
+<p>在服务器上，<code>EnderFrameAPI.get().isInstalledFor(player)</code> 会告诉你玩家能否看到页面，例如可以改为发送
+聊天消息。</p>
+<p>EnderFrameLib 不添加方块、物品或菜单类型，所以 NeoForge 没有需要比较的内容。而会添加这些内容的模组，例如你自己的模组或
+<a href="commands-and-devkit.html#section-3">EnderFrameLib DevTools</a>，仍然需要双方都安装：NeoForge 不允许没有它们的玩家
+加入；原版 Minecraft 的玩家在看到这些内容时会断开连接。</p>
+<hr />
+<h2 id="section-2">最短的示例</h2>
+<p>只使用 <code>com.nishiyu.enderframelib.api</code> 之下的类型。其他所有包都标有
+<code>@ApiStatus.Internal</code>，在任何版本中都可能改变。<code>api.client</code> 中的类型只存在于客户端。</p>
+<p>服务器端的一切都通过 <code>EnderFrameAPI</code> 进行。请在模组初始化时或
+之后调用，绝不要在静态初始化中调用。</p>
+<pre><code class="language-java">import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.Ui;
+
+// Open a screen for one player from an HTML string.
+EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
+        &lt;style&gt;
+          body { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+          button:hover { background-color: #e5e5e5; }
+        &lt;/style&gt;
+        &lt;h2&gt;Hello&lt;/h2&gt;
+        &lt;p&gt;Diamonds: &lt;span id=&quot;count&quot;&gt;0&lt;/span&gt;&lt;/p&gt;
+        &lt;button onclick=&quot;server:collect&quot;&gt;Collect&lt;/button&gt;
+        &quot;&quot;&quot;).size(320, 200));
+</code></pre>
+<p>响应点击，并改变已打开页面的内容（<a href="headless-state.html">headless-state.html</a>（英文）中的做法还可以把 HTML 留在客户端）：</p>
+<pre><code class="language-java">// open returns the state behind the page, or null when the page was not shown.
+UIState ui = EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
+        &lt;p&gt;Diamonds: &lt;span data-bind=&quot;count&quot;&gt;0&lt;/span&gt;&lt;/p&gt;
+        &lt;button onclick=&quot;server:collect:1&quot;&gt;Collect&lt;/button&gt;
+        &quot;&quot;&quot;));
+if (ui != null) {
+    ui.set(&quot;count&quot;, countOf(player));
+    // onclick=&quot;server:&lt;name&gt;[:&lt;value&gt;]&quot;. The value comes from the client: check it.
+    ui.onAction(&quot;collect&quot;, (sender, payload) -&gt; {
+        collect(sender, payload.getString(&quot;Value&quot;));
+        ui.set(&quot;count&quot;, countOf(sender));
+    });
+}
+</code></pre>
+<p>没有 <code>onAction</code> 处理的动作，会交给已打开的菜单和屏幕的方块实体，前提是它们实现了
+<code>WebActionReceiver</code>（<code>onWebServerAction(player, action, value, payload)</code>）。服务器只接受
+它所发送的页面中写明的动作名称，以及有 <code>onAction</code> 处理的名称。</p>
+<p><code>ui.loadHtml(html)</code> 会在页面打开时替换整个页面。客户端只改变不同的部分，所以已输入的文字、
+滚动位置和焦点都会保留。对于经常变化的内容，请改用数值：只会发送数值。来自玩家的文字
+也应放进数值，绝不要放进 HTML，因为页面中的 <code>{{key}}</code> 是占位符。</p>
+<p>当方块屏幕显示某个页面时，只有处于同一维度，并且距离屏幕 72 格以内或已加载其区块的玩家
+才能查看，因为大屏幕从远处也能看清。只有 12 格以内的玩家才能操作（
+<a href="commands-and-devkit.html#section-4">服务器设置</a>（英文））。距离按到屏幕
+最近一点来计算。动作会交给屏幕的基准方块；如果有多个
+屏幕显示同一页面，则交给最近的那个。由服务器为其打开页面的玩家（<code>open</code>、<code>hud</code>、
+<code>/ef</code> 命令）在退出之前可以在任何地方操作，但这些动作不会到达方块。如果你自己实现
+<code>WebScreenBlockEntity</code>，请在形状或会话 ID 改变时调用 <code>EnderFrameAPI.get().refreshSurface(blockEntity)</code>，
+在屏幕消失时调用 <code>discardSurface(blockEntity)</code>；<code>EnderScreenBlockEntity</code> 会自动完成这两件事。</p>
+<p>打开数据包中位于 <code>data/mymod/enderframe_ui/menu.html</code> 的页面：</p>
+<pre><code class="language-java">EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:menu&quot;).size(320, 200));
+</code></pre>
+<p>常驻的 HUD：</p>
+<pre><code class="language-java">EnderFrameAPI.get().hud(player, Ui.html(hudHtml));
+EnderFrameAPI.get().clearHud(player);
+
+// An overlay with a session id of its own is drawn together with the overlays of other mods
+String id = &quot;mymod:quests/&quot; + player.getStringUUID();
+EnderFrameAPI.get().hud(player, Ui.html(questHtml).session(id));
+EnderFrameAPI.get().clearHud(player, id);
+</code></pre>
+<p>HUD 按首次显示的顺序叠放。<code>clearHud(player)</code> 只移除没有会话 ID 的
+HUD；<code>/ef hud clear</code> 会移除服务器显示的所有 HUD。</p>
+<p>十分钟内（服务器设置）没有人查看也没有更新的页面会被关闭：<code>isClosed()</code> 返回 <code>true</code>，之后
+对旧状态的修改不会到达任何人。玩家回来时仍需存在的页面，请用 <code>loadFrom</code> 加载，
+它会在需要时重新读取 HTML；也可以用 <code>setPinned(true)</code> 保留：</p>
+<pre><code class="language-java">UIState board = EnderFrameAPI.get().stateOf(Ui.html(renderBoard(server)).session(&quot;mymod:board&quot;).size(512, 256));
+board.loadFrom(() -&gt; renderBoard(server));  // the current content, every time it is asked
+</code></pre>
+<p><code>/reload</code> 也会重新读取这类页面和数据包页面，并把有变化的页面发送给正在查看的玩家。</p>
+<p>用 <code>/ef</code> 命令制作的全息和物品会随世界一起保存，包括它们显示的页面。当玩家
+失去查看页面的权限时，请对其状态调用 <code>hideFrom(player)</code>，并在
+<code>UiProvider.allowsPlayer</code> 中拒绝该玩家。</p>
+<p>向频道的所有监听者发送实时数值（只发送
+有变化的键）：</p>
+<pre><code class="language-java">EnderFrameAPI.get().publish(&quot;mymod:stats&quot;, Map.of(&quot;kills&quot;, 12, &quot;coins&quot;, 300));
+// In the document: &lt;span data-channel=&quot;mymod:stats&quot; data-bind=&quot;kills&quot;&gt;&lt;/span&gt;
+
+// Once, from your mod's setup:
+EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; player.hasPermissions(2));
+</code></pre>
+<p>这样注册的检查和 <code>UiProvider</code> 在整个游戏期间有效，切换世界也不会失效。对于每个
+服务器都会重新执行的代码（脚本、服务器启动时的处理），必须把 <code>RegistrationScope.SERVER</code> 作为第二个参数传入；这些
+注册会在服务器停止时移除。</p>
+<p>如果页面的 ID 由你指定，要决定谁可以使用它，请注册 <code>UiProvider</code> 并重写
+<code>allowsPlayer</code>。没有指定 ID 而打开的页面属于打开它的玩家，不需要这样做：</p>
+<pre><code class="language-java">// Once, from your mod's setup:
+EnderFrameAPI.get().registerProvider(new UiProvider() {
+    @Override
+    public boolean matches(String id) {
+        return id.startsWith(&quot;mymod:admin/&quot;);
+    }
+
+    @Override
+    public boolean allowsPlayer(ServerPlayer player, String id) {
+        return player.hasPermissions(2);
+    }
+});
+</code></pre>
+<p>被拒绝的玩家收不到页面，他们的动作也不会到达状态、菜单或
+方块。服务器打开页面时也是如此：对该玩家，<code>open</code> 和 <code>hud</code> 不会做任何事。
+如果有多个 <code>UiProvider</code> 匹配同一 ID，必须全部允许该玩家。检查在每次请求时进行，而不是在每次
+更新时：已经在查看的玩家，即使结果变为 <code>false</code>，也会继续收到更新。</p>
+<p>页面作为一个数据包发送给玩家，最大 2,000,000 字节。更大的页面不会发送：服务器日志会写明
+页面、其大小和上限，玩家会收到一条简短的聊天消息。较大的图片和数据请通过资源
+或频道提供，而不要写进 HTML。</p>
+<hr />
+<h2 id="next">接下来阅读</h2>
+<ul>
+<li><a href="recipes.zh.html">常见做法</a>：可以直接复制的完整示例，例如商店、机器、HUD 和表单。</li>
+<li><a href="api.zh.html">API 一览</a>：所有类型和方法，每项一行说明。</li>
+<li><a href="ai-guide.md">AI 指南</a>（英文）：把页面的 HTML、CSS 和规则汇总在一个文件中。可以交给你的 AI 工具，也可以自己阅读。</li>
+</ul>
+</article>
+</main>
+<footer><a href="#top">↑ 返回顶部</a></footer>
+</body>
+</html>

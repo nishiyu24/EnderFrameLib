@@ -5,6 +5,6 @@
 </style>
 <h1>Journal</h1>
 <input id="text" data-model="text"> <button id="add" onclick="add">Add</button>
-<div data-for="note in notes" data-row-key="id">
+<div data-for="note in notes">
   <p><button onclick="remove:{{note.id}}">x</button> <span>{{note.text}}</span></p>
 </div>

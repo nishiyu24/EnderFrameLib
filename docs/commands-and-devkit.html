@@ -270,6 +270,7 @@ let the AI use the game itself too. <code>/ef dev ai off</code> disconnects.
 <div class="table"><table>
 <thead><tr><th scope="col">The AI can</th><th scope="col">Tools</th></tr></thead>
 <tbody>
+<tr><td>Read <a href="ai-guide.md">how to make a page</a>: the rules, what works, and complete examples. This one also works when the game is not running.</td><td><code>guide</code></td></tr>
 <tr><td>Open its own copy of a page, with any size and values. It is not on your screen, unless the AI asks for that. The answer has a
 picture, the files of the page on your disk, the values that the page reads and nobody gave, and the size that its content needs.</td><td><code>open</code>, <code>change</code>, <code>close</code></td></tr>
 <tr><td>Take a picture of a page, a part of it, or the game window, and see what changed since the last one, or since the files were edited.
@@ -290,7 +291,7 @@ cannot draw.</p>
 <p>What it cannot do, and where it stops:</p>
 <ul>
 <li>It works on the title screen, in your single-player world, and in a development run with a server on the same computer. <b>On every
-other server, and while your world is open to LAN, all tools refuse.</b></li>
+other server, and while your world is open to LAN, all tools refuse.</b> Only <code>guide</code>, which does not ask the game, still answers.</li>
 <li>Only programs on your computer can connect, with a password that is new each time. A web page cannot.</li>
 <li>While an AI is connected, the game shows it at the top of the screen, with what the AI does. A small frame marks where it clicks.</li>
 <li>The AI cannot use the screens that delete worlds, join servers, open the world to LAN, manage friends, report players, switch accounts or leave the game. Its commands have your

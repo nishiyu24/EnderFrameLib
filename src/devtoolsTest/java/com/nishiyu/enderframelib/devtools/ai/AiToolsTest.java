@@ -420,8 +420,9 @@ class AiToolsTest {
             JsonObject tool = each.getAsJsonObject(), schema = tool.getAsJsonObject("inputSchema");
             names.add(tool.get("name").getAsString());
             assertEquals("object false", schema.get("type").getAsString() + " " + schema.get("additionalProperties").getAsString());
-            for (String argument : schema.getAsJsonObject("properties").keySet()) assertTrue(code.contains("(\"" + argument + "\"") || argument.equals("page"), names.getLast() + ": " + argument);
+            for (String argument : schema.getAsJsonObject("properties").keySet()) assertTrue(code.contains("(\"" + argument + "\"") || argument.equals("page") || names.getLast().equals("guide"), names.getLast() + ": " + argument);
         }
+        assertTrue(names.remove("guide"), "ゲームの外で答える（GuideTool）");
         assertEquals(java.util.regex.Pattern.compile("case \"(\\w+)\" ->").matcher(code).results().map(m -> m.group(1)).sorted().toList(), names.stream().sorted().toList());
     }
 }

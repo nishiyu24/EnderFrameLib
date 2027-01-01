@@ -36,7 +36,7 @@ reach the players too:</p>
   .row span { flex: 1; }
 &lt;/style&gt;
 &lt;h1&gt;Shop, {{coins}} coins&lt;/h1&gt;
-&lt;div data-for=&quot;g in goods&quot; data-row-key=&quot;id&quot;&gt;
+&lt;div data-for=&quot;g in goods&quot;&gt;
   &lt;div class=&quot;row&quot;&gt;&lt;img src=&quot;item:{{g.icon}}&quot;&gt;&lt;span&gt;{{g.name}}&lt;/span&gt;&lt;button onclick=&quot;server:buy:{{g.id}}&quot;&gt;{{g.price}}&lt;/button&gt;&lt;/div&gt;
 &lt;/div&gt;
 &lt;p&gt;{{said}}&lt;/p&gt;
@@ -220,7 +220,7 @@ EnderFrameEvents.valueChanged(&#x27;mypack:shop&#x27;, event =&gt; {
 &lt;/style&gt;
 &lt;h1&gt;Journal&lt;/h1&gt;
 &lt;input id=&quot;text&quot; data-model=&quot;text&quot;&gt; &lt;button id=&quot;add&quot; onclick=&quot;add&quot;&gt;Add&lt;/button&gt;
-&lt;div data-for=&quot;note in notes&quot; data-row-key=&quot;id&quot;&gt;
+&lt;div data-for=&quot;note in notes&quot;&gt;
   &lt;p&gt;&lt;button onclick=&quot;remove:{{note.id}}&quot;&gt;x&lt;/button&gt; &lt;span&gt;{{note.text}}&lt;/span&gt;&lt;/p&gt;
 &lt;/div&gt;
 </code></pre>

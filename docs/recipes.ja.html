@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>よくある作り方 · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / Docs</header>
+<main>
+<nav aria-label="目次"><details open=""><summary>目次</summary>
+<a href="#choose">どれを使えばよいか</a>
+<a href="#shop">店</a>
+<a href="#machine">スロットのある機械</a>
+<a href="#hud">HUD</a>
+<a href="#board">壁の画面</a>
+<a href="#form">入力欄</a>
+<a href="#client-screen">キーで開く、自分の画面</a>
+<a href="#settings">設定の画面</a>
+<a href="#channel">全員に見せる数字</a>
+<a href="#patterns">ページの小さな工夫</a>
+<a href="#translations">翻訳</a>
+<a href="#next">うまく動かないとき</a>
+</details></nav>
+<article>
+<h1>よくある作り方</h1>
+<p class="intro">そのままコピーして使える例です。店、機械、HUD、壁の画面、入力欄、自分の画面、設定、全員に見せる数字、ページの小さな工夫があります。</p>
+<p class="languages"><a href="recipes.html" lang="en">English</a> · 日本語 · <a href="recipes.zh.html" lang="zh">中文</a></p>
+<p>どの例も、ファイルの全体です。MOD の ID は <code>mymod</code>、パッケージは <code>com.example.mymod</code> としています。この 2 つを自分の名前に替えてください。
+ライブラリの準備がまだなら、<a href="getting-started.ja.html">使い始め</a>から読んでください。それぞれのメソッドがすることは
+<a href="api.ja.html">API の一覧</a>にあります。</p>
+<h2 id="choose">どれを使えばよいか</h2>
+<table>
+<thead><tr><th>作りたいもの</th><th>使うもの</th></tr></thead>
+<tbody>
+<tr><td>ボタンの並んだ一覧。決めるのはサーバー</td><td><a href="#shop">店</a></td></tr>
+<tr><td>チェストやかまどのような、アイテムのスロット</td><td><a href="#machine">スロットのある機械</a></td></tr>
+<tr><td>いつも画面に出しておくもの</td><td><a href="#hud">HUD</a></td></tr>
+<tr><td>ワールドのブロックに映すページ</td><td><a href="#board">壁の画面</a></td></tr>
+<tr><td>プレイヤーに打ってもらう文字や、選んでもらうもの</td><td><a href="#form">入力欄</a></td></tr>
+<tr><td>サーバーの要らない画面</td><td><a href="#client-screen">キーで開く、自分の画面</a></td></tr>
+<tr><td>自分の MOD の設定</td><td><a href="#settings">設定の画面</a></td></tr>
+<tr><td>大勢に見せる、同じ数字</td><td><a href="#channel">全員に見せる数字</a></td></tr>
+<tr><td>タブ、押す前の確認、バー</td><td><a href="#patterns">ページの小さな工夫</a></td></tr>
+<tr><td>いくつもの言語</td><td><a href="#translations">翻訳</a></td></tr>
+<tr><td>アイテムのツールチップや、持ち物の横に出すページ</td><td><a href="client-and-hybrid.html#section-7">アイテムのツールチップ</a>、<a href="client-and-hybrid.html#section-6">画面の一部に置くページ</a>（英語）</td></tr>
+<tr><td>ホログラムや、手に持ったアイテムに映すページ</td><td><a href="headless-state.html">機械の画面とワールドの画面</a>（英語）</td></tr>
+<tr><td>MOD を作らず、スクリプトだけで</td><td><a href="kubejs.html">KubeJS</a>（英語）</td></tr>
+</tbody>
+</table>
+
+<h2 id="shop">店</h2>
+<p>ページは、MOD のデータパックの側に置きます。サーバーが値と一緒に送り、プレイヤーが画面を閉じると、そのページは終わります。</p>
+<pre><code class="language-html">&lt;!-- data/mymod/enderframe_ui/shop.html --&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;enderframelib:dark.css&quot;&gt;
+&lt;style&gt;
+  body { padding: 12px; }
+  .offer { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+  .offer span { flex: 1; }
+&lt;/style&gt;
+&lt;h2&gt;Shop&lt;/h2&gt;
+&lt;p&gt;You have {{money}} emeralds.&lt;/p&gt;
+&lt;div data-for=&quot;offer in offers&quot;&gt;
+  &lt;div class=&quot;offer&quot;&gt;
+    &lt;img src=&quot;item:{{offer.icon}}&quot; width=&quot;24&quot; height=&quot;24&quot;&gt;
+    &lt;span&gt;{{offer.name | i18n}}&lt;/span&gt;
+    &lt;button class=&quot;mc-btn&quot; onclick=&quot;server:buy:{{offer.id}}&quot;&gt;Buy for {{offer.price}}&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.state.UIState;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+public final class Shop {
+    private record Offer(String id, Item item, int count, int price) {}
+
+    private static final List&lt;Offer&gt; OFFERS = List.of(
+            new Offer(&quot;bread&quot;, Items.BREAD, 4, 1),
+            new Offer(&quot;sword&quot;, Items.IRON_SWORD, 1, 5));
+
+    private Shop() {}
+
+    public static void open(ServerPlayer player) {
+        UIState page = EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:shop&quot;).size(320, 200));
+        if (page == null) return; // the player does not have EnderFrameLib
+
+        page.set(&quot;money&quot;, money(player));
+        page.set(&quot;offers&quot;, OFFERS.stream().map(offer -&gt; Map.of(
+                &quot;id&quot;, offer.id,
+                &quot;icon&quot;, new ItemStack(offer.item, offer.count),
+                &quot;name&quot;, offer.item.getDescriptionId(),
+                &quot;price&quot;, offer.price)).toList());
+        page.onAction(&quot;buy&quot;, (buyer, data) -&gt; {
+            buy(buyer, data.getString(&quot;Value&quot;));
+            page.set(&quot;money&quot;, money(buyer));
+        });
+    }
+
+    private static int money(ServerPlayer player) {
+        return player.getInventory().countItem(Items.EMERALD);
+    }
+
+    private static void buy(ServerPlayer player, String id) {
+        for (Offer offer : OFFERS) {
+            if (!offer.id.equals(id) || money(player) &lt; offer.price) continue; // never trust the client
+            player.getInventory().clearOrCountMatchingItems(stack -&gt; stack.is(Items.EMERALD), offer.price, player.inventoryMenu.getCraftSlots());
+            player.getInventory().placeItemBackInInventory(new ItemStack(offer.item, offer.count));
+        }
+    }
+}
+</code></pre>
+<ul>
+<li><code>data-for</code> は、要素の中身を行の数だけ繰り返します。行ごとに違う <code>id</code> を付けると、一覧が変わっても、同じ行の要素がそのまま残ります。</li>
+<li><code>ItemStack</code> を値に入れると、<code>&lt;img src="item:…"&gt;</code> で、個数もエンチャントも付いて出ます。</li>
+<li><code>onclick="server:buy:bread"</code> は、値が <code>bread</code> の動作 <code>buy</code> として届きます。改造したクライアントは何でも送れるので、
+品物があるか、代金が足りるかを、必ずサーバーで確かめてください。</li>
+</ul>
+
+<h2 id="machine">スロットのある機械</h2>
+<p>メニューの型も、メニューのクラスも、画面も要りません。ページはクライアントのリソースに置き、サーバーは進み具合だけを送ります。</p>
+<pre><code class="language-html">&lt;!-- assets/mymod/enderframe_ui/crusher.html --&gt;
+&lt;style&gt;
+  body { margin: 0; padding: 7px; background: #c6c6c6; color: #404040; font: 8px sans-serif; }
+  .work { display: flex; align-items: center; justify-content: center; gap: 10px; height: 34px; }
+  .work &gt; * { flex: none; }
+  progress { width: 48px; height: 6px; }
+&lt;/style&gt;
+&lt;div&gt;Crusher&lt;/div&gt;
+&lt;div class=&quot;work&quot;&gt;
+  &lt;mc-slot index=&quot;0&quot;&gt;&lt;/mc-slot&gt;
+  &lt;progress max=&quot;100&quot; value=&quot;{{progress}}&quot;&gt;&lt;/progress&gt;
+  &lt;mc-slot index=&quot;1&quot;&gt;&lt;/mc-slot&gt;
+&lt;/div&gt;
+&lt;mc-inventory start=&quot;2&quot;&gt;&lt;/mc-inventory&gt;
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.PageMenu;
+import com.nishiyu.enderframelib.api.SlotRule;
+import com.nishiyu.enderframelib.api.Ui;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Turns cobblestone into gravel. */
+public class Crusher extends BlockEntity {
+    private static final int TIME = 100; // ticks for one item
+
+    private final SimpleContainer items = new SimpleContainer(2); // 0: in, 1: out
+    private int progress;
+
+    public Crusher(BlockEntityType&lt;?&gt; type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+        items.addListener(changed -&gt; setChanged());
+    }
+
+    /** Call it on the server, from useWithoutItem of your block. */
+    public void open(ServerPlayer player) {
+        EnderFrameAPI.get().open(player, Ui.template(&quot;mymod:crusher&quot;).at(this), PageMenu.create()
+                .slot(items, 0, slot -&gt; slot.accepts(Ingredient.of(Items.COBBLESTONE)))
+                .slot(items, 1, SlotRule::takeOnly)
+                .value(&quot;progress&quot;, () -&gt; progress * 100 / TIME)
+                .size(176, 136)
+                .at(this));
+    }
+
+    /** Call it on the server, from the ticker of your block. */
+    public void tick() {
+        ItemStack out = items.getItem(1);
+        boolean room = out.isEmpty() || out.is(Items.GRAVEL) &amp;&amp; out.getCount() &lt; out.getMaxStackSize();
+        if (items.getItem(0).isEmpty() || !room) {
+            progress = 0;
+            return;
+        }
+        if (++progress &lt; TIME) return;
+        progress = 0;
+        items.removeItem(0, 1);
+        items.setItem(1, new ItemStack(Items.GRAVEL, out.getCount() + 1));
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        ContainerHelper.saveAllItems(tag, items.getItems(), registries);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        ContainerHelper.loadAllItems(tag, items.getItems(), registries);
+    }
+}
+</code></pre>
+<ul>
+<li>スロットには、足した順に番号が付きます。その後にプレイヤーの持ち物が続くので、ここでは 2 から始まります。</li>
+<li>Minecraft の入れ物の画面と同じく、CSS の 1 ピクセルが GUI の 1 単位です。このページの幅は 176 で、持ち物には 162 が要ります。</li>
+<li>ページの中では、<code>&lt;mc-slot&gt;</code> は <code>&lt;div class="mc-slot"&gt;</code> になります。flex の行に置くスロットには <code>flex: none</code> を付けて、縮まないようにします。</li>
+<li>ブロックと ticker の書き方は、ほかの機械と同じです。スロットについては<a href="headless-state.html#section-4">スロットのある機械とチェスト</a>（英語）にくわしく書いてあります。</li>
+</ul>
+
+<h2 id="hud">HUD</h2>
+<pre><code class="language-html">&lt;!-- data/mymod/enderframe_ui/money.html --&gt;
+&lt;style&gt;
+  body { margin: 0; }
+  #money {
+    position: fixed; top: 12px; right: 12px;
+    display: flex; align-items: center; gap: 6px; padding: 6px 12px;
+    border-radius: 8px; background: rgb(0 0 0 / 50%); color: white; font: 20px sans-serif;
+  }
+&lt;/style&gt;
+&lt;div id=&quot;money&quot;&gt;&lt;img src=&quot;item:minecraft:emerald&quot; width=&quot;24&quot; height=&quot;24&quot;&gt;&lt;span&gt;{{money}}&lt;/span&gt;&lt;/div&gt;
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.state.UIState;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Items;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+@EventBusSubscriber(modid = &quot;mymod&quot;)
+public final class MoneyHud {
+    private MoneyHud() {}
+
+    /** One overlay for each player. The id keeps it apart from the overlays of other mods. */
+    private static String id(ServerPlayer player) {
+        return &quot;mymod:money/&quot; + player.getStringUUID();
+    }
+
+    @SubscribeEvent
+    static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) EnderFrameAPI.get().hud(player, Ui.datapack(&quot;mymod:money&quot;).session(id(player)));
+    }
+
+    @SubscribeEvent
+    static void onTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 10 != 0) return;
+        UIState hud = EnderFrameAPI.get().findState(id(player));
+        if (hud != null) hud.set(&quot;money&quot;, player.getInventory().countItem(Items.EMERALD)); // sent only when it changed
+    }
+}
+</code></pre>
+<ul>
+<li>HUD のページの高さは、いつも CSS の 720 ピクセルです。幅はウィンドウの形で決まります。<code>position: fixed</code> で場所を決めてください。</li>
+<li>HUD に固有の ID を付けます。そうすると、ほかの MOD の HUD と一緒に出ます。</li>
+<li><code>EnderFrameAPI.get().clearHud(player, id)</code> で消します。</li>
+</ul>
+
+<h2 id="board">壁の画面</h2>
+<p>たとえば横 3 つ、縦 2 つにブロックを並べると、1 枚の画面になります。近くにいる全員が読めて、押せます。</p>
+<pre><code class="language-html">&lt;!-- assets/mymod/enderframe_ui/board.html --&gt;
+&lt;style&gt;
+  body { margin: 0; padding: 12px; background: #10151f; color: white; font: 16px sans-serif; }
+  h2 { margin: 0 0 12px; }
+  button { font-size: 16px; padding: 6px 20px; }
+&lt;/style&gt;
+&lt;h2&gt;Votes: {{votes}}&lt;/h2&gt;
+&lt;button onclick=&quot;server:vote&quot;&gt;Vote&lt;/button&gt;
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.state.UIState;
+import com.nishiyu.enderframelib.api.template.EnderScreenBlock;
+import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Blocks that are placed next to each other in a rectangle become one screen. */
+public final class Board {
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(&quot;mymod&quot;);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(&quot;mymod&quot;);
+    private static final DeferredRegister&lt;BlockEntityType&lt;?&gt;&gt; ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, &quot;mymod&quot;);
+
+    private static final DeferredBlock&lt;ScreenBlock&gt; BLOCK = BLOCKS.registerBlock(&quot;board&quot;, ScreenBlock::new, BlockBehaviour.Properties.of().strength(1));
+    static final DeferredHolder&lt;BlockEntityType&lt;?&gt;, BlockEntityType&lt;Screen&gt;&gt; ENTITY =
+            ENTITIES.register(&quot;board&quot;, () -&gt; BlockEntityType.Builder.of(Screen::new, BLOCK.get()).build(null));
+
+    private Board() {}
+
+    /** Call it from the constructor of your mod. */
+    public static void register(IEventBus modBus) {
+        ITEMS.registerSimpleBlockItem(BLOCK);
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        ENTITIES.register(modBus);
+    }
+
+    private static final class ScreenBlock extends EnderScreenBlock {
+        ScreenBlock(Properties properties) {
+            super(properties, ENTITY);
+        }
+
+        @Override
+        public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+            super.setPlacedBy(level, pos, state, placer, stack);
+            if (!level.isClientSide) EnderScreenBlockEntity.draw(level, pos); // a block shows nothing until this
+        }
+    }
+
+    static final class Screen extends EnderScreenBlockEntity {
+        Screen(BlockPos pos, BlockState state) {
+            super(ENTITY.get(), pos, state);
+        }
+
+        @Override
+        public String getTemplateId() {
+            return &quot;mymod:board&quot;;
+        }
+
+        /** Runs once for each screen. Its values are saved with the block. */
+        @Override
+        protected void onScreenState(UIState state) {
+            state.set(&quot;votes&quot;, state.getInt(&quot;votes&quot;, 0));
+            state.onAction(&quot;vote&quot;, (player, data) -&gt; state.set(&quot;votes&quot;, state.getInt(&quot;votes&quot;, 0) + 1));
+        }
+    }
+}
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.client.Surfaces;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.Mod;
+
+/** A second constructor of your mod that only the client runs. */
+@Mod(value = &quot;mymod&quot;, dist = Dist.CLIENT)
+public final class BoardClient {
+    public BoardClient() {
+        Surfaces.block(Board.ENTITY);
+    }
+}
+</code></pre>
+<ul>
+<li>ふつうのブロックと同じく、モデルと名前とルートテーブルが要ります。前の面はページが覆うので、テクスチャは全ての面に同じもので足ります。</li>
+<li>1 ブロックは、縦も横も CSS の 64 ピクセルです。この壁のページは 192 × 128 になります。</li>
+<li>画面は、縦も横も 16 ブロックまでです。長方形にならないブロックは、それぞれ別の画面になります。</li>
+<li>スニークしているプレイヤーは、ページではなくブロックを触れます。壊すときに使います。</li>
+</ul>
+
+<h2 id="form">入力欄</h2>
+<p>欄は、そのままでは何も送りません。<code>onchange="server:name"</code> と書くと、プレイヤーが欄を離れたときに、その値が動作 <code>name</code> として届きます。</p>
+<pre><code class="language-html">&lt;!-- data/mymod/enderframe_ui/warp.html --&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;enderframelib:dark.css&quot;&gt;
+&lt;style&gt;
+  body { display: grid; gap: 8px; padding: 12px; }
+  .error { color: var(--danger); }
+&lt;/style&gt;
+&lt;label&gt;Name &lt;input id=&quot;name&quot; data-model=&quot;name&quot; maxlength=&quot;20&quot; onchange=&quot;server:name&quot;&gt;&lt;/label&gt;
+&lt;label&gt;Color
+  &lt;select data-model=&quot;color&quot; onchange=&quot;server:color&quot;&gt;
+    &lt;option value=&quot;red&quot;&gt;Red&lt;/option&gt;
+    &lt;option value=&quot;blue&quot;&gt;Blue&lt;/option&gt;
+  &lt;/select&gt;
+&lt;/label&gt;
+&lt;label&gt;&lt;input type=&quot;checkbox&quot; data-model=&quot;shared&quot; onchange=&quot;server:shared&quot;&gt; Everyone can use it&lt;/label&gt;
+&lt;p class=&quot;error&quot; data-if=&quot;error&quot;&gt;{{error}}&lt;/p&gt;
+&lt;button class=&quot;mc-btn mc-btn-primary&quot; onclick=&quot;server:save&quot;&gt;Save&lt;/button&gt;
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.Ui;
+import com.nishiyu.enderframelib.api.state.UIState;
+import java.util.Set;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class WarpForm {
+    private static final Set&lt;String&gt; COLORS = Set.of(&quot;red&quot;, &quot;blue&quot;);
+
+    private WarpForm() {}
+
+    public static void open(ServerPlayer player) {
+        UIState page = EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:warp&quot;).size(300, 200));
+        if (page == null) return;
+        page.set(&quot;name&quot;, &quot;&quot;).set(&quot;color&quot;, &quot;red&quot;).set(&quot;shared&quot;, false).set(&quot;error&quot;, &quot;&quot;);
+
+        // Each field sends its value when the player leaves it.
+        page.onAction(&quot;name&quot;, (sender, data) -&gt; page.set(&quot;name&quot;, data.getString(&quot;Value&quot;).strip()));
+        page.onAction(&quot;color&quot;, (sender, data) -&gt; page.set(&quot;color&quot;, data.getString(&quot;Value&quot;)));
+        page.onAction(&quot;shared&quot;, (sender, data) -&gt; page.set(&quot;shared&quot;, data.getString(&quot;Value&quot;).equals(&quot;true&quot;)));
+
+        // Anything can arrive here, also a text that is too long or a color that is not in the list.
+        page.onAction(&quot;save&quot;, (sender, data) -&gt; {
+            String name = page.getString(&quot;name&quot;), color = page.getString(&quot;color&quot;);
+            if (name.isEmpty() || name.length() &gt; 20 || !COLORS.contains(color)) {
+                page.set(&quot;error&quot;, &quot;Type a name of 1 to 20 letters.&quot;);
+                return;
+            }
+            sender.sendSystemMessage(Component.literal(&quot;Saved &quot; + name + &quot; (&quot; + color + &quot;, shared: &quot; + page.getBoolean(&quot;shared&quot;, false) + &quot;)&quot;));
+            page.close(); // closes the screen of the player
+        });
+    }
+}
+</code></pre>
+<ul>
+<li><code>data-model="name"</code> は、欄と値 <code>name</code> を結びます。どちらが変わっても、もう一方が変わります。</li>
+<li>サーバーが <code>error</code> などの別の値を入れても、プレイヤーの打った文字は残ります。</li>
+<li>サーバーで、全てをもう一度確かめてください。<code>maxlength</code> や <code>&lt;select&gt;</code> の選択肢は、正直なプレイヤーの助けにしかなりません。</li>
+</ul>
+
+<h2 id="client-screen">キーで開く、自分の画面</h2>
+<p>この画面は、クライアントだけで動きます。どのサーバーでも使え、サーバーに EnderFrameLib が無くてもかまいません。</p>
+<pre><code class="language-html">&lt;!-- assets/mymod/enderframe_ui/notes.html --&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;enderframelib:dark.css&quot;&gt;
+&lt;style&gt;
+  body { display: flex; flex-direction: column; gap: 8px; height: 100vh; box-sizing: border-box; padding: 12px; }
+  .new { display: flex; gap: 8px; }
+  .new input { flex: 1; }
+  .list { flex: 1; min-height: 0; overflow-y: auto; }
+&lt;/style&gt;
+&lt;div class=&quot;new&quot;&gt;&lt;input id=&quot;text&quot; aria-label=&quot;New note&quot;&gt;&lt;button class=&quot;mc-btn&quot; onclick=&quot;add&quot;&gt;Add&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;list&quot; data-for=&quot;note in notes&quot;&gt;
+  &lt;p&gt;&lt;button class=&quot;mc-btn&quot; onclick=&quot;remove:{{note.row}}&quot;&gt;×&lt;/button&gt; {{note.text}}&lt;/p&gt;
+&lt;/div&gt;
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+
+public class NotesScreen extends AbstractEnderScreen {
+    private static final List&lt;String&gt; NOTES = new ArrayList&lt;&gt;();
+
+    public NotesScreen() {
+        super(Component.literal(&quot;Notes&quot;), &quot;mymod:notes&quot;, 320, 240);
+        setHtmlResource(ResourceLocation.fromNamespaceAndPath(&quot;mymod&quot;, &quot;enderframe_ui/notes.html&quot;));
+    }
+
+    /** Called each time the page is read. */
+    @Override
+    protected void registerWebActions() {
+        showNotes();
+        onAction(&quot;add&quot;, () -&gt; readInputValue(&quot;text&quot;, text -&gt; { // onclick=&quot;add&quot;
+            if (text == null || text.isBlank()) return;
+            NOTES.add(text);
+            setInputValue(&quot;text&quot;, &quot;&quot;);
+            showNotes();
+        }));
+        onActionPrefix(&quot;remove:&quot;, row -&gt; { // onclick=&quot;remove:0&quot;
+            NOTES.remove(Integer.parseInt(row));
+            showNotes();
+        });
+    }
+
+    private void showNotes() {
+        List&lt;Map&lt;String, String&gt;&gt; rows = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; NOTES.size(); i++) rows.add(Map.of(&quot;row&quot;, Integer.toString(i), &quot;text&quot;, NOTES.get(i)));
+        state().setList(&quot;notes&quot;, rows);
+    }
+
+    @EventBusSubscriber(modid = &quot;mymod&quot;, value = Dist.CLIENT)
+    static final class Key {
+        private static final KeyMapping OPEN = new KeyMapping(&quot;key.mymod.notes&quot;, InputConstants.KEY_N, &quot;key.categories.misc&quot;);
+
+        private Key() {}
+
+        @SubscribeEvent
+        static void register(RegisterKeyMappingsEvent event) {
+            event.register(OPEN);
+        }
+
+        @SubscribeEvent
+        static void onTick(ClientTickEvent.Post event) {
+            while (OPEN.consumeClick()) Minecraft.getInstance().setScreen(new NotesScreen());
+        }
+    }
+}
+</code></pre>
+<ul>
+<li><code>server:</code> の付かない <code>onclick="add"</code> は、クライアントの中で <code>onAction</code> の処理を呼びます。</li>
+<li>欄の値を保存する前に、<code>readInputValue</code> で読みます。打った文字が全て届くまで待ってから渡します。</li>
+<li>サーバーに何かを頼むときは、<code>sendServerAction("name", value)</code> を呼びます。</li>
+</ul>
+
+<h2 id="settings">設定の画面</h2>
+<p>設定を、クラスの項目として書きます。<code>config/</code> のファイルと画面は、ライブラリが作ります。</p>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.config.ConfigEntry;
+import com.nishiyu.enderframelib.api.config.EnderConfig;
+import com.nishiyu.enderframelib.api.config.EnderConfigManager;
+
+@EnderConfig(title = &quot;My Mod&quot;)
+public final class MyConfig {
+    @ConfigEntry(category = &quot;Machines&quot;, description = &quot;How far a machine reaches, in blocks.&quot;, min = 1, max = 32, slider = true)
+    public static volatile int range = 8;
+
+    @ConfigEntry(category = &quot;Machines&quot;, options = {&quot;FAST&quot;, &quot;SAFE&quot;})
+    public static volatile String mode = &quot;SAFE&quot;;
+
+    @ConfigEntry(category = &quot;Look&quot;, colorPicker = true)
+    public static volatile String color = &quot;#89b4fa&quot;;
+
+    private MyConfig() {}
+
+    /** Call it from the constructor of your mod. Then read MyConfig.range wherever you need it. */
+    public static void register() {
+        EnderConfigManager.register(&quot;mymod&quot;, MyConfig.class);
+    }
+}
+</code></pre>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.client.ConfigScreens;
+
+public final class MyConfigClient {
+    private MyConfigClient() {}
+
+    /** Call it from the constructor that only the client runs. It fills the Config button in the list of mods. */
+    public static void register() {
+        ConfigScreens.register(&quot;mymod&quot;);
+    }
+}
+</code></pre>
+<p>文字の訳し方は、<a href="client-and-hybrid.html#section-4">自分の画面</a>（英語）にあります。</p>
+
+<h2 id="channel">全員に見せる数字</h2>
+<p>チャンネルは、見ている全てのページに同じ値を送ります。画面でも、HUD でも、壁の画面でも使えます。変わった値だけが届きます。</p>
+<pre><code class="language-java">package com.example.mymod;
+
+import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import java.util.Map;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+@EventBusSubscriber(modid = &quot;mymod&quot;)
+public final class Stats {
+    private Stats() {}
+
+    @SubscribeEvent
+    static void onTick(ServerTickEvent.Post event) {
+        if (event.getServer().getTickCount() % 20 != 0) return;
+        EnderFrameAPI.get().publish(&quot;mymod:stats&quot;, Map.of(
+                &quot;players&quot;, event.getServer().getPlayerCount(),
+                &quot;day&quot;, event.getServer().overworld().getDayTime() / 24000));
+    }
+}
+</code></pre>
+<pre><code class="language-html">&lt;!-- in any page --&gt;
+&lt;p data-channel=&quot;mymod:stats&quot;&gt;
+  Players: &lt;span data-bind=&quot;players&quot;&gt;0&lt;/span&gt;, day &lt;span data-bind=&quot;day&quot;&gt;0&lt;/span&gt;
+&lt;/p&gt;
+</code></pre>
+
+<h2 id="patterns">ページの小さな工夫</h2>
+<p>どれも、Java のコードは要りません。</p>
+<h3 id="tabs">タブ</h3>
+<pre><code class="language-html">&lt;!-- assets/mymod/enderframe_ui/tabs.html --&gt;
+&lt;style&gt;
+  input[name=tab], section { display: none; }
+  label { display: inline-block; padding: 4px 12px; cursor: pointer; }
+  input:checked + label { border-bottom: 2px solid #89b4fa; }
+  #tab-items:checked ~ #items, #tab-stats:checked ~ #stats { display: block; }
+&lt;/style&gt;
+&lt;input type=&quot;radio&quot; name=&quot;tab&quot; id=&quot;tab-items&quot; checked&gt;&lt;label for=&quot;tab-items&quot;&gt;Items&lt;/label&gt;
+&lt;input type=&quot;radio&quot; name=&quot;tab&quot; id=&quot;tab-stats&quot;&gt;&lt;label for=&quot;tab-stats&quot;&gt;Stats&lt;/label&gt;
+&lt;section id=&quot;items&quot;&gt;Items of the player&lt;/section&gt;
+&lt;section id=&quot;stats&quot;&gt;Numbers of the player&lt;/section&gt;
+</code></pre>
+<h3 id="confirm">押す前の確認</h3>
+<pre><code class="language-html">&lt;!-- assets/mymod/enderframe_ui/confirm.html --&gt;
+&lt;style&gt;
+  #sure { padding: 16px; border: 1px solid #45475a; border-radius: 8px; background: #1e1e2e; color: white; }
+  #sure::backdrop { background: rgb(0 0 0 / 60%); }
+&lt;/style&gt;
+&lt;button popovertarget=&quot;sure&quot;&gt;Sell everything&lt;/button&gt;
+&lt;div id=&quot;sure&quot; popover&gt;
+  &lt;p&gt;Sell all your items?&lt;/p&gt;
+  &lt;button id=&quot;yes&quot; onclick=&quot;server:sell_all&quot; popovertarget=&quot;sure&quot;&gt;Sell&lt;/button&gt;
+  &lt;button popovertarget=&quot;sure&quot;&gt;Cancel&lt;/button&gt;
+&lt;/div&gt;
+</code></pre>
+<h3 id="bar">なめらかに動くバー</h3>
+<p><code>health</code> に数を、<code>width</code> に <code>40%</code> のような文字を入れます。</p>
+<pre><code class="language-html">&lt;!-- assets/mymod/enderframe_ui/bar.html --&gt;
+&lt;style&gt;
+  .bar { width: 200px; height: 10px; border-radius: 5px; overflow: hidden; background: #313244; }
+  .bar div { height: 100%; background: #a6e3a1; transition: width 0.3s, background 0.3s; }
+  .bar div.low { background: #f38ba8; }
+&lt;/style&gt;
+&lt;div class=&quot;bar&quot;&gt;&lt;div data-bind=&quot;style.width:width&quot; data-class=&quot;low:health &lt; 30&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;p&gt;{{health}} / 100&lt;/p&gt;
+</code></pre>
+
+<h2 id="translations">翻訳</h2>
+<p>文字は、MOD の言語ファイルに書きます。<code>assets/mymod/lang/en_us.json</code> と、ほかの言語ごとに 1 つです。</p>
+<pre><code class="language-json">{
+  &quot;mymod.shop.title&quot;: &quot;Shop&quot;,
+  &quot;mymod.shop.money&quot;: &quot;You have %s emeralds.&quot;,
+  &quot;mymod.shop.search&quot;: &quot;Search&quot;
+}
+</code></pre>
+<pre><code class="language-html">&lt;!-- assets/mymod/enderframe_ui/lang.html --&gt;
+&lt;h2&gt;{{i18n:mymod.shop.title}}&lt;/h2&gt;
+&lt;p&gt;{{i18n:mymod.shop.money, money}}&lt;/p&gt;
+&lt;input data-i18n-placeholder=&quot;mymod.shop.search&quot;&gt;
+</code></pre>
+<ul>
+<li><code>%s</code> には、カンマの後に書いた名前の値が入ります。</li>
+<li>言語ファイルの名前が値に入っているときは、店の例のように <code>{{name | i18n}}</code> と書きます。</li>
+<li>プレイヤーが言語を変えると、ページもすぐに変わります。</li>
+</ul>
+
+<h2 id="next">うまく動かないとき</h2>
+<ul>
+<li><a href="commands-and-devkit.html#section-3">DevTools</a>（英語）を入れて、F12 を押します。「エラー」のタブに、ページのエラーがファイルと行つきで並びます。</li>
+<li>ゲームを動かしたままページを保存すると、すぐに変わります。</li>
+<li>AI のツールに手伝ってもらうこともできます。<a href="ai-guide.md">AI 用の手引き</a>を渡し、<a href="commands-and-devkit.html#ai-tools">ゲームにつなぎます</a>（英語）。</li>
+</ul>
+</article>
+</main>
+<footer><a href="#top">↑ 先頭へ</a></footer>
+</body>
+</html>

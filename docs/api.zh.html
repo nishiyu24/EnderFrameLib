@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>API 一览 · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / Docs</header>
+<main>
+<nav aria-label="目录"><details open=""><summary>目录</summary>
+<a href="#server">服务器端</a>
+<a href="#client">客户端</a>
+<a href="#world">世界、物品与提示框</a>
+<a href="#settings">模组设置</a>
+<a href="#items">物品与流体</a>
+</details></nav>
+<article>
+<h1>API 一览</h1>
+<p class="intro">EnderFrameLib 的所有公开类型及其调用，每项一行说明。完整说明见 IDE 中显示的 Javadoc（英文）。</p>
+<p class="languages"><a href="api.html" lang="en">English</a> · <a href="api.ja.html" lang="ja">日本語</a> · 中文</p>
+<p>这里的所有类型都在 <code>com.nishiyu.enderframelib.api</code> 之下：客户端类型在 <code>.client</code>，设置在 <code>.config</code>，<code>UIState</code> 在 <code>.state</code>。其他包在任何版本中都可能改变。</p>
+<p>初次使用请先阅读<a href="getting-started.zh.html">入门</a>。完整示例见<a href="recipes.zh.html">常见做法</a>；页面的 HTML 与 CSS 见 <a href="ai-guide.md">AI 指南</a>（英文，人也可以阅读）。</p>
+<h2 id="server">服务器端</h2>
+<h3><code>EnderFrameAPI</code></h3>
+<p>服务器端代码的入口。用 <code>EnderFrameAPI.get()</code> 取得，在模组初始化时或之后使用。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>get()</code></td><td>返回 API。在 EnderFrameLib 加载之前会抛出异常。</td></tr>
+<tr><td><code>isAvailable()</code></td><td><code>get()</code> 是否已经可用。</td></tr>
+<tr><td><code>isInstalledFor(player)</code></td><td>该玩家是否装有 EnderFrameLib、能否看到页面。</td></tr>
+<tr><td><code>open(player, ui)</code></td><td>为一名玩家打开界面。返回其 <code>UIState</code>；没有打开时返回 <code>null</code>。</td></tr>
+<tr><td><code>open(player, ui, menu)</code></td><td>打开带物品槽的页面。</td></tr>
+<tr><td><code>hud(player, ui)</code></td><td>显示常驻屏幕的 HUD。给 <code>Ui</code> 一个自己的 ID，就能与其他模组的 HUD 同时显示。</td></tr>
+<tr><td><code>clearHud(player)</code></td><td>移除没有 ID 的 HUD。</td></tr>
+<tr><td><code>clearHud(player, id)</code></td><td>移除该 ID 的 HUD。</td></tr>
+<tr><td><code>stateOf(ui)</code></td><td>取得带 ID 的页面的状态，但不显示给任何人。不存在时会创建。</td></tr>
+<tr><td><code>stateOf(blockEntity, templateId)</code></td><td>方块的状态。方块消失时自动关闭。</td></tr>
+<tr><td><code>stateOf(templateId, instanceId)</code></td><td>不属于方块的模板的状态。用完后需自行关闭。</td></tr>
+<tr><td><code>findState(id)</code></td><td>该 ID 的状态；没有时返回 <code>null</code>。</td></tr>
+<tr><td><code>showSurface(player, ui, width, height)</code></td><td>在全息或物品上以此大小（CSS 像素）向玩家显示模板，不会打开界面。</td></tr>
+<tr><td><code>hideSurface(player, ui)</code></td><td>结束 <code>showSurface</code> 的显示。</td></tr>
+<tr><td><code>refreshSurface(blockEntity)</code></td><td>自己实现的 <code>WebScreenBlockEntity</code> 的形状或 ID 改变时调用。</td></tr>
+<tr><td><code>discardSurface(blockEntity)</code></td><td>该方块消失时调用。</td></tr>
+<tr><td><code>publish(channel, data)</code></td><td>向监听该频道的所有页面发送数值，只发送有变化的部分。</td></tr>
+<tr><td><code>addSubscriptionCheck(check)</code><br /><code>addSubscriptionCheck(check, scope)</code></td><td>决定谁可以监听频道。所有检查都同意才可以。</td></tr>
+<tr><td><code>removeSubscriptionCheck(check)</code></td><td>移除该检查。</td></tr>
+<tr><td><code>allowTargetNbt(key)</code></td><td>让 HUD 多显示一个玩家所看方块或生物的 NBT 键。</td></tr>
+<tr><td><code>addCommand(modId, word, build)</code></td><td>在 <code>/ef</code> 下添加你的模组的命令。</td></tr>
+<tr><td><code>registerProvider(provider)</code><br /><code>registerProvider(provider, scope)</code></td><td>注册 <code>UiProvider</code>。</td></tr>
+<tr><td><code>unregisterProvider(provider)</code></td><td>取消注册。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderFrameAPI.SubscriptionCheck</code></h3>
+<p>传给 <code>addSubscriptionCheck</code> 的检查。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>allows(player, channel)</code></td><td>玩家是否可以监听该频道。</td></tr>
+</tbody>
+</table>
+<h3><code>Ui</code></h3>
+<p>描述要显示哪个页面。界面和 HUD 用法相同。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>template(templateId)</code></td><td>客户端资源中的页面（<code>assets/&lt;mod&gt;/enderframe_ui/&lt;名称&gt;.html</code>）。服务器只发送数值。</td></tr>
+<tr><td><code>datapack(uiId)</code></td><td>服务器数据包中的页面（<code>data/&lt;mod&gt;/enderframe_ui/&lt;名称&gt;.html</code>）。</td></tr>
+<tr><td><code>html(html)</code></td><td>由 HTML 文本构成的页面。</td></tr>
+</tbody>
+</table>
+<h3><code>Ui.Template</code></h3>
+<p>模板及其归属。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new Template(templateId, instanceId, state, blockEntity)</code></td><td>一次给出全部内容。通常从 <code>Ui.template</code> 开始。</td></tr>
+<tr><td><code>at(blockEntity)</code></td><td>属于该方块，使用方块的状态。</td></tr>
+<tr><td><code>instance(instanceId)</code></td><td>不属于方块，使用该 ID。打开同一 ID 的玩家共享数值。</td></tr>
+<tr><td><code>state(state)</code></td><td>使用该状态。</td></tr>
+<tr><td><code>blockInstanceId(blockEntity)</code><br /><code>blockInstanceId(dimension, pos)</code></td><td>本库给方块的 ID，两端相同。</td></tr>
+</tbody>
+</table>
+<h3><code>Ui.Datapack</code></h3>
+<p>数据包页面。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new Datapack(uiId, width, height, sessionId)</code></td><td>一次给出全部内容。通常从 <code>Ui.datapack</code> 开始。</td></tr>
+<tr><td><code>size(width, height)</code></td><td>以 CSS 像素表示的大小。不写则填满窗口。</td></tr>
+<tr><td><code>session(sessionId)</code></td><td>自己的 ID，用于多名玩家共享的页面或 HUD。不写则只属于一名玩家。</td></tr>
+</tbody>
+</table>
+<h3><code>Ui.Html</code></h3>
+<p>文本构成的页面。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new Html(html, width, height, sessionId)</code></td><td>一次给出全部内容。通常从 <code>Ui.html</code> 开始。</td></tr>
+<tr><td><code>size(width, height)</code></td><td>与数据包页面相同。</td></tr>
+<tr><td><code>session(sessionId)</code></td><td>与数据包页面相同。</td></tr>
+</tbody>
+</table>
+<h3><code>UIState</code></h3>
+<p>服务器上的一个页面：它的数值、动作以及正在查看的玩家。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>set(key, value)</code></td><td>修改数值，只有不同才会发送。可用文本、数字、布尔、<code>ItemStack</code>、列表和映射。</td></tr>
+<tr><td><code>get(key)</code><br /><code>get(key, type)</code></td><td>数值；没有时为 <code>null</code>。</td></tr>
+<tr><td><code>getString(key)</code><br /><code>getInt(key, defaultValue)</code><br /><code>getLong(key, defaultValue)</code><br /><code>getDouble(key, defaultValue)</code><br /><code>getBoolean(key, defaultValue)</code></td><td>以该类型返回的数值。</td></tr>
+<tr><td><code>snapshot()</code></td><td>所有数值的副本。</td></tr>
+<tr><td><code>toCompoundTag()</code><br /><code>load(tag)</code></td><td>把所有数值转成 NBT，以及从 NBT 恢复。用于保存。</td></tr>
+<tr><td><code>onAction(actionName, handler)</code></td><td>玩家点击 <code>onclick="server:名称"</code> 时执行。值为 <code>payload.getString("Value")</code>。它来自客户端，务必检查。</td></tr>
+<tr><td><code>setAccessValidator(validator)</code></td><td>每次动作之前的检查。</td></tr>
+<tr><td><code>dispatchAction(actionName, player, payload)</code></td><td>如同玩家点击一样执行动作的处理。</td></tr>
+<tr><td><code>loadHtml(html)</code></td><td>替换页面。相同的部分、已输入的文字和滚动位置会保留。</td></tr>
+<tr><td><code>loadFrom(html)</code></td><td>同上，以后需要页面时会再次询问。</td></tr>
+<tr><td><code>resize(width, height)</code></td><td>修改大小（CSS 像素）。</td></tr>
+<tr><td><code>setPinned(pinned)</code></td><td>即使没人查看也保留页面。</td></tr>
+<tr><td><code>addViewer(player)</code><br /><code>removeViewer(player)</code></td><td>为玩家打开或关闭页面。</td></tr>
+<tr><td><code>addSurfaceViewer(player, width, height)</code></td><td>不打开界面，而是在世界中的表面上显示。</td></tr>
+<tr><td><code>hideFrom(player)</code></td><td>从该玩家的所有位置移除页面。</td></tr>
+<tr><td><code>viewers()</code></td><td>当前查看的玩家。</td></tr>
+<tr><td><code>hasChanges()</code><br /><code>flush()</code></td><td>是否有待发送的更改，以及立即发送。通常在每个 tick 结束时发送。</td></tr>
+<tr><td><code>templateId()</code><br /><code>instanceId()</code></td><td>页面的名称。</td></tr>
+<tr><td><code>close()</code><br /><code>isClosed()</code></td><td>为所有人关闭页面，以及是否已关闭。关闭后的状态不能再使用。</td></tr>
+</tbody>
+</table>
+<h3><code>PageMenu</code></h3>
+<p>页面的物品槽，传给 <code>open(player, ui, menu)</code>。按添加顺序从 0 编号，之后是玩家的物品栏。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>create()</code></td><td>开始创建。</td></tr>
+<tr><td><code>slot(container, index)</code><br /><code>slot(container, index, rule)</code></td><td>添加容器的一个槽。</td></tr>
+<tr><td><code>slots(container)</code><br /><code>slots(container, rule)</code></td><td>添加容器的所有槽。</td></tr>
+<tr><td><code>slot(slot)</code></td><td>添加自己的槽，例如 <code>SlotItemHandler</code>。</td></tr>
+<tr><td><code>withoutInventory()</code></td><td>不包含玩家的物品栏。</td></tr>
+<tr><td><code>value(key, value)</code></td><td>每个 tick 读取的数值，例如进度。</td></tr>
+<tr><td><code>size(width, height)</code></td><td>大小。1 个 CSS 像素等于 1 个 GUI 单位。不写则为 176 × 166。</td></tr>
+<tr><td><code>title(title)</code></td><td>页面没有 <code>&lt;title&gt;</code> 时复述功能读出的名称。</td></tr>
+<tr><td><code>at(block)</code></td><td>方块消失或距离过远时关闭。</td></tr>
+<tr><td><code>validWhile(condition)</code></td><td>返回 <code>false</code> 时关闭。</td></tr>
+<tr><td><code>giveBack(container)</code></td><td>像工作台一样，关闭时归还物品。</td></tr>
+<tr><td><code>onClose(handler)</code></td><td>关闭之后执行。</td></tr>
+</tbody>
+</table>
+<h3><code>SlotRule</code></h3>
+<p>槽可以放入什么。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>accepts(items)</code></td><td>只接受这些物品。</td></tr>
+<tr><td><code>acceptsIf(test)</code></td><td>只接受通过服务器检查的物品。</td></tr>
+<tr><td><code>takeOnly()</code></td><td>只能取出，不能放入。</td></tr>
+<tr><td><code>viewOnly()</code></td><td>仅供显示。</td></tr>
+<tr><td><code>max(count)</code></td><td>数量上限。</td></tr>
+<tr><td><code>noShiftClick()</code></td><td>Shift 点击不会放入。</td></tr>
+<tr><td><code>onTake(handler)</code></td><td>玩家取出后执行。</td></tr>
+</tbody>
+</table>
+<h3><code>UiProvider</code></h3>
+<p>负责所有 ID 匹配的页面。用于例如服务器重启后再次提供同一 ID 的页面。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>matches(id)</code></td><td>是否负责该 ID。</td></tr>
+<tr><td><code>provide(id)</code></td><td>客户端请求时创建页面。</td></tr>
+<tr><td><code>allowsPlayer(player, id)</code></td><td>玩家是否可以查看和使用。</td></tr>
+<tr><td><code>onAction(player, id, action, value, payload)</code></td><td>接收没有被 <code>UIState.onAction</code> 处理的动作。</td></tr>
+</tbody>
+</table>
+<h3><code>WebActionReceiver</code></h3>
+<p>供想要自行接收页面动作的菜单或方块实体实现。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>onWebServerAction(player, action, value, payload)</code></td><td>页面的动作。</td></tr>
+</tbody>
+</table>
+<h3><code>RegistrationScope</code></h3>
+<p>注册的有效期。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>GAME</code></td><td>直到游戏结束。用于模组初始化。</td></tr>
+<tr><td><code>SERVER</code></td><td>直到服务器停止。用于每个世界都会执行的代码。</td></tr>
+</tbody>
+</table>
+<h2 id="client">客户端</h2>
+<h3><code>EnderFrameClientAPI</code></h3>
+<p>客户端代码的入口。服务器没有 EnderFrameLib 也能使用。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>get()</code><br /><code>isAvailable()</code></td><td>返回 API，以及是否已经可用。</td></tr>
+<tr><td><code>isInstalledOnServer()</code></td><td>服务器是否装有 EnderFrameLib、能否收到页面发送的内容。</td></tr>
+<tr><td><code>open(ui)</code><br /><code>hud(ui)</code></td><td>以界面或 HUD 显示页面。使用 <code>Ui.html(…)</code>。</td></tr>
+<tr><td><code>find(sessionId)</code></td><td>该 ID 的已打开会话；没有时为 <code>null</code>。</td></tr>
+<tr><td><code>registerVariable(key, value)</code><br /><code>unregisterVariable(key)</code></td><td>所有页面都可以用 <code>{{@key}}</code> 显示的数值。</td></tr>
+<tr><td><code>addPageExtension(factory)</code><br /><code>removePageExtension(factory)</code></td><td>为所有页面添加自定义元素和带行为的属性。</td></tr>
+<tr><td><code>addTemplateSource(source)</code><br /><code>removeTemplateSource(source)</code></td><td>由代码而非文件生成的模板。</td></tr>
+<tr><td><code>addCommand(modId, word, build)</code></td><td><code>/ef</code> 下在客户端执行的命令。</td></tr>
+</tbody>
+</table>
+<h3><code>ClientSession</code></h3>
+<p>客户端打开的页面。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>id()</code></td><td>其 ID。</td></tr>
+<tr><td><code>document()</code></td><td>实时 DOM。只能在页面的线程中使用：<code>post</code>、定时器或监听器内。</td></tr>
+<tr><td><code>post(task)</code></td><td>在页面的线程上执行。</td></tr>
+<tr><td><code>requestAnimationFrame(callback)</code><br /><code>setTimeout(task, delayMs)</code><br /><code>setInterval(task, intervalMs)</code><br /><code>cancel(handle)</code></td><td>与浏览器相同的定时器，随页面结束。</td></tr>
+<tr><td><code>setRunsWhenHidden(runs)</code></td><td>页面不可见时仍继续运行。</td></tr>
+<tr><td><code>close()</code></td><td>关闭。</td></tr>
+</tbody>
+</table>
+<h3><code>AbstractEnderScreen</code>, <code>AbstractEnderContainerScreen</code>, <code>EnderPageWidget</code></h3>
+<p>三者共有的内容。继承其中之一：界面、带物品槽的界面，或其他界面一部分上的页面。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>setHtmlResource(location)</code></td><td>从资源读取页面。</td></tr>
+<tr><td><code>buildInitialHtml()</code></td><td>或者重写它并返回 HTML。</td></tr>
+<tr><td><code>registerWebActions()</code></td><td>重写它以注册动作和数值。每次读取页面时调用。</td></tr>
+<tr><td><code>onAction(actionName, handler)</code></td><td>对应 <code>onclick="名称"</code>。</td></tr>
+<tr><td><code>onActionPrefix(prefix, handler)</code></td><td>对应以该文本开头的所有动作，并得到其余部分。</td></tr>
+<tr><td><code>onWebAction(action, clickedElement, mouseButton)</code></td><td>所有动作的点击。</td></tr>
+<tr><td><code>onWebInputChanged(elementId, newText)</code><br /><code>onWebInputSubmitted(elementId, text)</code></td><td>玩家在输入框中输入，或按下 Enter。</td></tr>
+<tr><td><code>onWebDrop(draggedId, dropTargetId, dropAction)</code></td><td>玩家把 <code>draggable</code> 元素拖放到另一个元素上。</td></tr>
+<tr><td><code>reloadWebUI()</code><br /><code>closeWebUI()</code></td><td>重新读取页面，或只关闭页面而不关闭界面。</td></tr>
+</tbody>
+</table>
+<h3><code>AbstractEnderScreen</code>, <code>AbstractEnderContainerScreen</code></h3>
+<p>两种界面共有的内容。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>setViewportMarginRatio(ratio)</code></td><td>页面最多占用窗口的比例（0.1 到 1）。</td></tr>
+<tr><td><code>updateViewportTransform()</code></td><td>决定页面位置。想随窗口大小改变边距时重写。</td></tr>
+<tr><td><code>toWebX(mouseX)</code><br /><code>toWebY(mouseY)</code></td><td>GUI 单位转换为 CSS 像素。</td></tr>
+</tbody>
+</table>
+<h3><code>AbstractEnderScreen</code></h3>
+<p>显示页面的界面。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new AbstractEnderScreen(title)</code><br /><code>new AbstractEnderScreen(title, htmlResource)</code></td><td>填满窗口的页面。</td></tr>
+<tr><td><code>new AbstractEnderScreen(title, sessionId)</code><br /><code>new AbstractEnderScreen(title, sessionId, virtualWidth, virtualHeight)</code></td><td>固定大小的页面，随窗口缩放。</td></tr>
+<tr><td><code>DEFAULT_WIDTH</code><br /><code>DEFAULT_HEIGHT</code></td><td>不指定大小时的大小：854 × 480。</td></tr>
+</tbody>
+</table>
+<h3><code>AbstractEnderContainerScreen</code></h3>
+<p>用于自己的菜单的界面。物品槽位于带 <code>data-slot="编号"</code> 的元素上。多数机器用 <code>PageMenu</code> 即可，无需编写界面。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new AbstractEnderContainerScreen(menu, playerInventory, title)</code><br /><code>new AbstractEnderContainerScreen(menu, playerInventory, title, sessionId)</code></td><td>填满窗口的页面。</td></tr>
+<tr><td><code>new AbstractEnderContainerScreen(menu, playerInventory, title, templateId, instanceId)</code></td><td>模板。</td></tr>
+<tr><td><code>new AbstractEnderContainerScreen(menu, playerInventory, title, sessionId, virtualWidth, virtualHeight)</code><br /><code>new AbstractEnderContainerScreen(menu, playerInventory, title, templateId, instanceId, virtualWidth, virtualHeight)</code></td><td>同上，固定大小。</td></tr>
+<tr><td><code>getTemplateId()</code></td><td>模板；没有时为 <code>null</code>。</td></tr>
+<tr><td><code>placeSlots()</code><br /><code>moveSlot(slot, webX, webY)</code></td><td>重写 <code>placeSlots</code>，用 <code>moveSlot</code> 把槽放到别处。</td></tr>
+<tr><td><code>slotAt(mouseX, mouseY)</code></td><td>鼠标下的槽。返回 <code>null</code> 则由页面接收点击。</td></tr>
+<tr><td><code>getWebExclusionZones()</code><br /><code>getHoveredWebIngredient(mouseX, mouseY)</code><br /><code>getGhostTargets()</code></td><td>配方查看器向页面询问的内容。</td></tr>
+<tr><td><code>acceptGhostIngredientDrop(elementId, ingredient)</code><br /><code>acceptGhostResource(elementId, fluid, resourceId, ingredient)</code><br /><code>onWebGhostDrop(elementId, ingredient, resourceId)</code></td><td>从配方查看器把物品或流体拖到了元素上。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderPageWidget</code></h3>
+<p>界面一部分上的页面，也可用于 Minecraft 或其他模组的界面。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderPageWidget(screen, sessionId, x, y, width, height)</code><br /><code>new EnderPageWidget(screen, sessionId, x, y, width, height, htmlResource)</code></td><td>位置和大小使用 GUI 单位。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderScreen</code></h3>
+<p>界面和控件可以对其页面做的事。在 Minecraft 线程上调用。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>state()</code></td><td>页面的数值。参见 <code>ScreenState</code>。</td></tr>
+<tr><td><code>sendServerAction(actionName)</code><br /><code>sendServerAction(actionName, value)</code></td><td>像 <code>onclick="server:名称"</code> 一样向服务器发送动作。</td></tr>
+<tr><td><code>readInputValue(id, receiver)</code></td><td>等所有输入到达后读取输入框。保存或发送之前使用。</td></tr>
+<tr><td><code>getInputValue(id)</code><br /><code>getTextareaValue(id)</code></td><td>输入框当前的值，用于显示。</td></tr>
+<tr><td><code>setInputValue(id, value)</code><br /><code>setTextareaValue(id, value)</code></td><td>修改输入框。</td></tr>
+<tr><td><code>focusWebInput(id, value)</code><br /><code>unfocusWebInput()</code></td><td>把光标移入输入框，或移出页面。</td></tr>
+<tr><td><code>setElementText(id, text)</code><br /><code>setInnerHtml(id, html)</code><br /><code>setStyle(id, property, value)</code><br /><code>setAttribute(id, attribute, value)</code></td><td>修改元素。切勿把玩家的文本传给 <code>setInnerHtml</code>。</td></tr>
+<tr><td><code>addClass(id, cls)</code><br /><code>removeClass(id, cls)</code><br /><code>toggleClass(id, cls, enable)</code></td><td>修改元素的类。</td></tr>
+<tr><td><code>onView(task)</code></td><td>在页面的线程上使用整个 DOM 执行。</td></tr>
+<tr><td><code>getCanvas(canvasId)</code><br /><code>getScene(sceneId)</code></td><td>在 <code>&lt;canvas&gt;</code> 上绘制，以及填充 <code>&lt;mc-scene&gt;</code>。</td></tr>
+<tr><td><code>elementBounds(id)</code><br /><code>toScreenRect(webX, webY, webW, webH)</code><br /><code>getWebViewportBounds()</code><br /><code>getGuiScaleFactor()</code></td><td>位置和大小：CSS 像素与 GUI 单位。</td></tr>
+<tr><td><code>getVirtualWidth()</code><br /><code>getVirtualHeight()</code></td><td>页面大小（CSS 像素）。</td></tr>
+<tr><td><code>getWebSessionId()</code></td><td>会话的 ID。</td></tr>
+</tbody>
+</table>
+<h3><code>ScreenState</code></h3>
+<p>客户端上页面的数值。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>set(key, value)</code></td><td>设置数值。</td></tr>
+<tr><td><code>setList(key, rows)</code></td><td>设置 <code>data-for</code> 的行。</td></tr>
+<tr><td><code>bind(key, supplier)</code></td><td>每帧之前读取数值。</td></tr>
+<tr><td><code>watch(key, listener)</code></td><td>数值变化时通知（包括输入引起的变化）。</td></tr>
+<tr><td><code>get(key)</code><br /><code>getInt(key, fallback)</code><br /><code>getFloat(key, fallback)</code><br /><code>getBoolean(key)</code></td><td>读取数值。</td></tr>
+<tr><td><code>remove(key)</code></td><td>移除数值。</td></tr>
+</tbody>
+</table>
+<h3><code>BlockScene</code></h3>
+<p><code>&lt;mc-scene&gt;</code> 中的方块，用 <code>getScene</code> 取得。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>setBlock(x, y, z, state)</code><br /><code>fillBlocks(x1, y1, z1, x2, y2, z2, state)</code></td><td>放置方块。<code>setBlock</code> 也可以传入 <code>minecraft:stone</code> 这样的 ID。</td></tr>
+<tr><td><code>clear()</code></td><td>清除全部。</td></tr>
+<tr><td><code>highlightBlock(x, y, z, argbColor)</code><br /><code>clearHighlights()</code><br /><code>setBlockLabel(x, y, z, label)</code></td><td>用颜色或文字标记方块。</td></tr>
+<tr><td><code>setMaxVisibleY(maxY)</code><br /><code>getMaxVisibleY()</code></td><td>隐藏上方的层。</td></tr>
+<tr><td><code>setRotation(pitch, yaw)</code><br /><code>addRotation(deltaPitch, deltaYaw)</code><br /><code>setZoom(zoom)</code><br /><code>addZoom(deltaZoom)</code><br /><code>addPan(dx, dy)</code><br /><code>resetCamera()</code><br /><code>setAutoRotate(enable)</code></td><td>移动镜头。</td></tr>
+</tbody>
+</table>
+<h3><code>Canvas2DContext</code></h3>
+<p>在 <code>&lt;canvas&gt;</code> 上绘制，用 <code>getCanvas</code> 取得。颜色为 ARGB。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>draw(painter)</code><br /><code>context2d()</code></td><td>与浏览器相同的标准 2D 上下文。</td></tr>
+<tr><td><code>resize(width, height)</code><br /><code>clear()</code></td><td>修改大小，或清空。</td></tr>
+<tr><td><code>fillRect(x, y, w, h, argbColor)</code><br /><code>fillRoundedRect(x, y, w, h, radius, argbColor)</code><br /><code>drawCircle(cx, cy, radius, thickness, argbColor)</code></td><td>图形。</td></tr>
+<tr><td><code>drawLine(x1, y1, x2, y2, thickness, argbColor)</code><br /><code>drawBezier(x1, y1, cx1, cy1, cx2, cy2, x2, y2, thickness, argbColor)</code><br /><code>drawArrow(x1, y1, x2, y2, thickness, headSize, argbColor)</code><br /><code>drawNodeLink(x1, y1, x2, y2, thickness, argbColor)</code></td><td>线条。</td></tr>
+<tr><td><code>drawSparkline(normalizedValues, areaX, areaY, areaW, areaH, thickness, lineColor, fillColor)</code></td><td>0 到 1 的数值的小图表。</td></tr>
+<tr><td><code>drawText(text, x, y, argbColor, scale)</code></td><td>文字。</td></tr>
+</tbody>
+</table>
+<h3><code>GhostDropTarget</code></h3>
+<p>接收配方查看器物品的元素。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new GhostDropTarget(elementId, screenBounds, onDropHandler)</code></td><td>元素及其 GUI 单位的位置。</td></tr>
+<tr><td><code>accept(ingredient)</code></td><td>把 <code>ItemStack</code> 或 <code>FluidAmount</code> 放上去。</td></tr>
+</tbody>
+</table>
+<h2 id="world">世界、物品与提示框</h2>
+<h3><code>EnderScreenBlock</code></h3>
+<p>与相邻方块合成一个屏幕的方块。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderScreenBlock(properties, entityType)</code></td><td>可以继承，也可以直接使用。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderScreenBlockEntity</code></h3>
+<p>该方块的方块实体。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderScreenBlockEntity(type, pos, state)</code></td><td>继承它以使用自己的页面。</td></tr>
+<tr><td><code>draw(level, starts)</code></td><td>把与这些位置相连的方块变成屏幕。在此之前不显示任何内容。</td></tr>
+<tr><td><code>onScreenState(state)</code></td><td>重写它以设置初始值并注册动作。数值随方块保存。</td></tr>
+<tr><td><code>onScreenFormed(width, height)</code></td><td>屏幕形状（方块数）确定时调用。</td></tr>
+<tr><td><code>screenState()</code></td><td>整个屏幕的状态。</td></tr>
+<tr><td><code>clearScreen()</code></td><td>结束屏幕。</td></tr>
+<tr><td><code>setFacing(facing)</code><br /><code>neighborsInPlane()</code></td><td>朝向，以及相邻的四个位置。</td></tr>
+<tr><td><code>setCustomSessionId(sessionId)</code><br /><code>getCustomSessionId()</code><br /><code>setCustomTemplateId(templateId)</code></td><td>显示与类中指定不同的页面。</td></tr>
+<tr><td><code>setDatapackUi(uiId, uiWidth, uiHeight)</code><br /><code>getDatapackUiId()</code><br /><code>getUiWidth()</code><br /><code>getUiHeight()</code></td><td>显示数据包页面。</td></tr>
+<tr><td><code>MAX_SIZE</code></td><td>单一方向的最大方块数：16。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderScreenItem</code></h3>
+<p>带页面的物品，例如平板。仅供查看。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderScreenItem(properties)</code></td><td>注册后用 <code>Surfaces.item</code> 绘制。</td></tr>
+<tr><td><code>createStack(sessionId)</code></td><td>创建显示该会话的物品。</td></tr>
+<tr><td><code>SESSION_KEY</code></td><td>自定义数据中会话的键名。</td></tr>
+</tbody>
+</table>
+<h3><code>WebScreenBlockEntity</code></h3>
+<p>供不继承 <code>EnderScreenBlockEntity</code> 的带屏幕方块实体实现。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>isMaster()</code><br /><code>getScreenMasterPos()</code><br /><code>getFacing()</code><br /><code>getScreenWidth()</code><br /><code>getScreenHeight()</code></td><td>屏幕形状（方块数）。基准是左下角的方块。</td></tr>
+<tr><td><code>getSessionId()</code><br /><code>getTemplateId()</code></td><td>显示哪个页面。</td></tr>
+<tr><td><code>onStateCreated(state)</code></td><td>在此注册动作并恢复数值。</td></tr>
+<tr><td><code>isActive()</code></td><td>是否正在显示内容。</td></tr>
+<tr><td><code>isInteractive()</code></td><td>玩家是否可以操作页面。</td></tr>
+<tr><td><code>getPixelsPerBlock()</code></td><td>每个方块的 CSS 像素数，默认 64。</td></tr>
+<tr><td><code>getFrameIntervalMs()</code></td><td>两次绘制之间的最短时间（毫秒）。</td></tr>
+<tr><td><code>runsWhenHidden()</code></td><td>无人查看时是否继续运行。</td></tr>
+<tr><td><code>getLinkedSpeakers()</code></td><td>发出声音的方块。</td></tr>
+</tbody>
+</table>
+<h3><code>Surfaces</code></h3>
+<p>在世界中显示页面。仅限客户端。<code>block</code> 和 <code>item</code> 在模组的构造函数中调用。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>block(type)</code></td><td>绘制方块实体的屏幕。</td></tr>
+<tr><td><code>item(item, spec)</code><br /><code>item(item, spec, baseModel)</code><br /><code>item(item, spec, baseModel, drawPage)</code></td><td>在物品上绘制页面；可叠加在模型上，也可选择绘制的场合。</td></tr>
+<tr><td><code>map(predicate, spec)</code></td><td>在打开的地图上绘制页面。</td></tr>
+<tr><td><code>hologram(id, hologram)</code><br /><code>removeHologram(id)</code><br /><code>clearHolograms()</code></td><td>悬浮在空中的页面。</td></tr>
+<tr><td><code>tooltip(id, items, page)</code><br /><code>removeTooltip(id)</code></td><td>作为物品提示框的页面。</td></tr>
+<tr><td><code>drawPage(sessionId, widthBlocks, poseStack, buffer, packedLight)</code><br /><code>drawItem(stack, context, poseStack, buffer, packedLight, spec)</code></td><td>从自己的渲染器中绘制。</td></tr>
+<tr><td><code>addItemSessionFinder(finder)</code><br /><code>removeItemSessionFinder(finder)</code></td><td>从把会话 ID 存放在自定义组件中的物品找到该 ID。</td></tr>
+<tr><td><code>addItemCondition(condition)</code><br /><code>removeItemCondition(condition)</code></td><td>仅在条件为真时绘制物品上的页面。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderScreenRenderer</code></h3>
+<p><code>Surfaces.block</code> 使用的渲染器。想同时绘制模型时继承它。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new EnderScreenRenderer(context)</code></td><td>需自行向 NeoForge 注册。</td></tr>
+<tr><td><code>drawScreen(screen, poseStack, buffer, packedLight)</code></td><td>只绘制页面。</td></tr>
+<tr><td><code>facesCamera(screen)</code></td><td>玩家是否在屏幕正面。</td></tr>
+<tr><td><code>getRenderBoundingBox(screen)</code></td><td>屏幕占用的空间。在其外绘制时请扩大。</td></tr>
+</tbody>
+</table>
+<h3><code>Hologram</code></h3>
+<p>悬浮页面，传给 <code>Surfaces.hologram</code>。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new Hologram(sessionId, dimension, center, widthBlocks, heightBlocks, yawDegrees, billboard, maxDistance, interactive)</code></td><td>一次给出全部内容。通常从 <code>Hologram.at</code> 开始。</td></tr>
+<tr><td><code>at(sessionId, center, widthBlocks, heightBlocks)</code></td><td>哪个会话、在哪里、多大。</td></tr>
+<tr><td><code>in(dimension)</code></td><td>仅在该维度中。</td></tr>
+<tr><td><code>asBillboard()</code><br /><code>withYaw(yawDegrees)</code></td><td>始终面向玩家，或固定朝向。</td></tr>
+<tr><td><code>withMaxDistance(maxDistance)</code></td><td>超过该距离则隐藏。</td></tr>
+<tr><td><code>asInteractive()</code></td><td>玩家可以瞄准并点击。</td></tr>
+</tbody>
+</table>
+<h3><code>ItemSurfaceSpec</code></h3>
+<p>物品上页面的大小和位置。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new ItemSurfaceSpec(virtualWidth, virtualHeight, widthBlocks, firstPersonWidthBlocks, anchor, yRotDegrees, handShift, left, top, zOffset)</code><br /><code>new ItemSurfaceSpec(virtualWidth, virtualHeight, widthBlocks, firstPersonWidthBlocks, anchor, yRotDegrees)</code></td><td>一次给出全部内容。</td></tr>
+<tr><td><code>centered(virtualWidth, virtualHeight, widthBlocks)</code></td><td>物品中央。</td></tr>
+<tr><td><code>onTexture(virtualWidth, virtualHeight, textureWidth, textureHeight, x, y, width)</code></td><td>贴图的某个矩形上。</td></tr>
+<tr><td><code>withHandShift()</code><br /><code>withZOffset(zOffset)</code></td><td>手持时移动，或与模型保持距离。</td></tr>
+</tbody>
+</table>
+<h3><code>ItemSurfaceSpec.Anchor</code></h3>
+<p>放置页面的基准点。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>CENTER</code><br /><code>BOTTOM_LEFT</code><br /><code>ABSOLUTE</code></td><td>中央、左下角，或给定的 <code>left</code> 和 <code>top</code>。</td></tr>
+</tbody>
+</table>
+<h3><code>TooltipPage</code></h3>
+<p>传给 <code>Surfaces.tooltip</code> 的页面。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new TooltipPage(templateId, whole, maxWidth, maxHeight, values)</code></td><td>一次给出全部内容。通常从 <code>whole</code> 或 <code>within</code> 开始。</td></tr>
+<tr><td><code>whole(templateId)</code><br /><code>within(templateId)</code></td><td>页面作为整个提示框，或名称下方的一部分。</td></tr>
+<tr><td><code>withSize(maxWidth, maxHeight)</code></td><td>最大尺寸（GUI 单位）。</td></tr>
+<tr><td><code>withValues(values)</code></td><td>由物品得出的页面数值。</td></tr>
+<tr><td><code>DEFAULT_WIDTH</code><br /><code>DEFAULT_HEIGHT</code></td><td>不指定时的最大尺寸：240 × 240。</td></tr>
+</tbody>
+</table>
+<h2 id="settings">模组设置</h2>
+<h3><code>EnderConfig</code></h3>
+<p>加在类上：其字段成为设置项。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>title()</code></td><td>界面标题。</td></tr>
+<tr><td><code>fileName()</code></td><td><code>config/</code> 中的文件。不写则为 <code>&lt;模组 ID&gt;.json</code>。</td></tr>
+<tr><td><code>theme()</code><br /><code>customTemplate()</code></td><td>更换外观，或使用自己的页面。</td></tr>
+</tbody>
+</table>
+<h3><code>ConfigEntry</code></h3>
+<p>加在字段上：一个设置项。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>category()</code><br /><code>label()</code><br /><code>description()</code></td><td>文字。语言文件可以替换它们。</td></tr>
+<tr><td><code>min()</code><br /><code>max()</code><br /><code>step()</code><br /><code>slider()</code></td><td>数字的范围，以及是否使用滑块。</td></tr>
+<tr><td><code>options()</code></td><td>文本的可选项。</td></tr>
+<tr><td><code>colorPicker()</code><br /><code>placeholder()</code><br /><code>pattern()</code></td><td>颜色选择、空输入框中的提示，以及文本需匹配的正则表达式。</td></tr>
+<tr><td><code>requiresRestart()</code></td><td>提示需要重新启动游戏。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderConfigManager</code></h3>
+<p>读取和保存设置。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>register(modId, configClass)</code><br /><code>register(modId, configClass, instance)</code></td><td>注册类并读取文件。</td></tr>
+<tr><td><code>load(modId)</code><br /><code>save(modId)</code></td><td>重新读取或写入文件。</td></tr>
+<tr><td><code>getConfig(modId)</code><br /><code>getAllConfigs()</code></td><td>已注册的设置。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderConfigManager.RegisteredConfig</code></h3>
+<p>一个模组的设置。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new RegisteredConfig(modId, configClass, instance, configMeta, filePath)</code></td><td>由 <code>register</code> 创建。</td></tr>
+<tr><td><code>modId</code><br /><code>configClass</code><br /><code>instance</code><br /><code>configMeta</code><br /><code>filePath</code><br /><code>fields</code><br /><code>changeListeners</code></td><td>其内容。</td></tr>
+<tr><td><code>addChangeListener(listener)</code><br /><code>notifyListeners()</code></td><td>设置更改时通知。</td></tr>
+<tr><td><code>getFieldsByCategory()</code></td><td>按类别分组的设置。</td></tr>
+</tbody>
+</table>
+<h3><code>EnderConfigManager.FieldSpec</code></h3>
+<p>一个设置项。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new FieldSpec(key, field, targetInstance, annotation, defaultValue, category, label, description)</code></td><td>由 <code>register</code> 创建。</td></tr>
+<tr><td><code>getCurrentValue()</code><br /><code>getCurrentValueAsString()</code><br /><code>setFromString(rawValue)</code><br /><code>resetToDefault()</code></td><td>读取和修改。</td></tr>
+</tbody>
+</table>
+<h3><code>ConfigScreens</code></h3>
+<p>设置界面。仅限客户端。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>register(modId)</code></td><td>使其能从模组列表打开。</td></tr>
+<tr><td><code>create(parent, modId)</code></td><td>创建界面，以便自行打开。</td></tr>
+</tbody>
+</table>
+<h2 id="items">物品与流体</h2>
+<h3><code>ItemText</code></h3>
+<p>把物品转成页面使用的文本。放入数值时会自动转换。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>of(stack, registries)</code></td><td>用于自行拼接的 HTML 中的 <code>item:</code>。</td></tr>
+<tr><td><code>MAX_LENGTH</code></td><td>超过此长度的文本不会显示。</td></tr>
+</tbody>
+</table>
+<h3><code>FluidAmount</code></h3>
+<p>流体及其数量（以千分之一桶为单位）。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new FluidAmount(fluid, amount, components)</code><br /><code>new FluidAmount(fluid, amount)</code></td><td>带数据或不带数据。</td></tr>
+<tr><td><code>isEmpty()</code></td><td>是否为空。</td></tr>
+<tr><td><code>BUCKET</code></td><td>一桶：1000。</td></tr>
+</tbody>
+</table>
+</article>
+</main>
+<footer><a href="#top">↑ 返回顶部</a></footer>
+</body>
+</html>

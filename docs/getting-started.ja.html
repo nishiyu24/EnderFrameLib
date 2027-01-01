@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>使い始め（Minecraft 1.21.1 の NeoForge MOD） · EnderFrameLib</title>
+<link rel="stylesheet" href="reader.css" />
+</head>
+<body id="top">
+<header><strong>EnderFrameLib</strong> / Docs</header>
+<main>
+<nav aria-label="目次"><details open=""><summary>目次</summary>
+<a href="#section-3">MOD を書かずにページを出す</a>
+<a href="#section-1">入れ方</a>
+<a href="#section-2">いちばん短い例</a>
+<a href="#next">次に読むもの</a>
+</details></nav>
+<article>
+<h1>使い始め（Minecraft 1.21.1 の NeoForge MOD）</h1>
+<p class="intro">NeoForge の MOD を入れて、サーバーから Minecraft 1.21.1 の画面を開くまでの手順です。</p>
+<p class="languages"><a href="getting-started.html" lang="en">English</a> · 日本語 · <a href="getting-started.zh.html" lang="zh">中文</a></p>
+<blockquote>
+<p>Minecraft の要らない、<strong>Java だけの描画エンジン</strong>（<code>:core</code> と、GPU・ウィンドウ・デスクトップのモジュール）を探している人は、<a href="https://github.com/bulixengine/bulix/blob/dev/core/README.md">core/README.md</a> と <a href="https://github.com/bulixengine/bulix/blob/dev/docs/standalone-viewer.html">standalone-viewer.html</a> を読んでください。</p>
+</blockquote>
+<h2 id="section-3">MOD を書かずにページを出す</h2>
+<p>ゲームのフォルダー（<code>mods/</code> のある所）に <code>enderframelib/pages/</code> を作り、そこにファイルを置いて開きます。MOD も、
+パックも、再起動も要りません。</p>
+<pre><code class="language-text">&lt;game folder&gt;/enderframelib/pages/
+├── shop.html
+├── style.css
+└── img/coin.png
+</code></pre>
+<pre><code class="language-html">&lt;!-- shop.html --&gt;
+&lt;link rel="stylesheet" href="style.css"&gt;
+&lt;h1&gt;&lt;img src="img/coin.png"&gt; Shop&lt;/h1&gt;
+&lt;button onclick="server:buy"&gt;Buy&lt;/button&gt;
+</code></pre>
+<ul>
+<li>このページの ID は <code>pages:shop</code> です。下のフォルダーに置いたページは <code>pages:menu/shop</code> のようになります。ID を書く所なら、どこでも使えます。
+<code>/ef open @s pages:shop</code>、<code>/ef hud set</code>、<code>Ui.template("pages:shop")</code>、<code>Ui.datapack("pages:shop")</code> などです。名前に使えるのは、Minecraft のほかの名前と同じで、
+英小文字と数字と <code>_ - .</code> です。<code>.htm</code> と <code>.md</code> のファイルも使えます。</li>
+<li>ファイルを保存すると、それを使っているページが 1 秒ほどで変わります。新しく置いたファイルも、すぐに見つかります。</li>
+<li>ほかのファイルは、ページのあるフォルダーから探します。<code>style.css</code>、<code>../common.css</code>、<code>img/coin.png</code> のように書きます。動画だけは、
+<code>pages:intro.mp4</code> のように ID で書きます。</li>
+<li>サーバーでは、<code>/ef</code> のコマンドと <code>Ui.datapack</code> に、サーバーのフォルダーが使われます。HTML と CSS と画像はプレイヤーへ送られるので、
+プレイヤーはファイルを用意しなくてかまいません。画像は <code>.png</code>・<code>.jpg</code>・<code>.gif</code>・<code>.svg</code> で、1 つ 2 MB までです。ページが使うときに、ゲームが重くならないよう小さく分けて送り、
+1 回の参加で 1 度だけ届きます。ファイルを変えると、開いているページにも新しい画像が出ます。</li>
+<li>データパックのページの隣に置いた画像でも同じです（<code>data/mypack/enderframe_ui/img/coin.png</code>。ほかの場所からは <code>mypack:img/coin.png</code> と書きます）。
+こちらは、変えた後に <code>/reload</code> が要ります。サーバーのページを見ているプレイヤーは、このフォルダーのどの画像でも名前で頼めるので、秘密の物は置かないでください。
+動画と音は送られません。リソースパックに入れるか、インターネットに置いてください。</li>
+<li>同じ ID のページがパックにもあるときは、このフォルダーのページが使われます。フォルダーの外のファイルは、リンクを通しても
+読みません。</li>
+</ul>
+<hr />
+<h2 id="section-1">入れ方</h2>
+<p>いちばん早いのは、サンプルの MOD <a href="../examples/tiny-quarry/README.md">examples/tiny-quarry</a> から始めることです。小さな放置ゲームで、ブロックが 1 つと、採石場が育っていく
+3D のページがあり、保存・翻訳・試験も入っています。1 つのプロジェクトになっているので、フォルダーをコピーして変えていけます。今ある MOD に EnderFrameLib を足すときは、
+この先を読んでください。</p>
+<p>EnderFrameLib のフォルダーで <code>bash scripts/engine-repo.sh build/engine-repo</code> を実行すると、Bulix の 3 つのモジュールを取り寄せて確かめます。次に <code>./gradlew publish</code> で、MOD を <code>build/repo</code> に出します。Windows では <code>gradlew.bat</code> を使います。自分の MOD のプロジェクトでは、Gradle にこの 2 つのリポジトリを教えます。</p>
+<pre><code class="language-gradle">repositories {
+    maven { url = &quot;file:///path/to/EnderFrameLib/build/repo&quot; }
+    maven { url = &quot;file:///path/to/EnderFrameLib/build/engine-repo&quot; }
+    mavenCentral()
+}
+
+dependencies {
+    implementation &quot;com.nishiyu.enderframelib:enderframelib:2.0.0&quot;
+}
+</code></pre>
+<p>開発のときは、もう 1 行で <a href="commands-and-devkit.html#section-3">EnderFrameLib DevTools</a>（英語）を足せます。公開する MOD は
+これに依存しませんし、プレイヤーにも要りません。</p>
+<pre><code class="language-gradle">configurations { runtimeClasspath.extendsFrom localRuntime } // skip this if your build has it already
+
+dependencies {
+    localRuntime &quot;com.nishiyu.enderframelib:enderframelib_devtools:2.0.0&quot; // always the version of enderframelib
+}
+</code></pre>
+<p>ゲームの中で F12 を押すと、右に<a href="commands-and-devkit.html#devtools-panel">パネル</a>（英語）が開きます。ページの要素、ページのエラー、1 フレームごとの時間と、
+全てのツールがあります。ほかの画面の上でも使えます。</p>
+<p><code>neoforge.mods.toml</code> にも、EnderFrameLib に依存することを書きます。</p>
+<pre><code class="language-toml">[[dependencies.yourmod]]
+modId = &quot;enderframelib&quot;
+type = &quot;required&quot;
+versionRange = &quot;[2.0.0,)&quot;
+ordering = &quot;AFTER&quot;
+side = &quot;BOTH&quot;
+</code></pre>
+<p>Minecraft 1.21.1、NeoForge 21.1.248 以降（21.1.269 まで確認）、Java 21 が要ります。</p>
+<p>片方にだけ EnderFrameLib があるときは、こうなります。</p>
+<table>
+<thead><tr><th>プレイヤー</th><th>サーバー</th><th></th></tr></thead>
+<tbody>
+<tr><td>MOD あり</td><td>何も入れていない Minecraft か、この MOD の無い NeoForge</td><td>入れます。<a href="client-and-hybrid.html#section-1">クライアントのコードが開く画面と HUD</a>（英語）が使えます。</td></tr>
+<tr><td>何も入れていない Minecraft か、この MOD の無い NeoForge</td><td>MOD あり</td><td>入れます。ページは出ません。</td></tr>
+<tr><td>違う版の MOD</td><td>MOD あり</td><td>入れません。画面に両方の版が出ます。</td></tr>
+</tbody>
+</table>
+<p>プレイヤーがページを見られるかは、サーバーで <code>EnderFrameAPI.get().isInstalledFor(player)</code> を呼ぶと分かります。見られないプレイヤーには、代わりに
+チャットで知らせる、といった使い方ができます。</p>
+<p>EnderFrameLib はブロックもアイテムもメニューの型も足さないので、NeoForge が比べる物がありません。それらを足す MOD（自分の MOD や
+<a href="commands-and-devkit.html#section-3">EnderFrameLib DevTools</a>）は、今までどおり両方に要ります。NeoForge は、持っていないプレイヤーを
+入れません。何も入れていない Minecraft では、それが目に入ったときに接続が切れます。</p>
+<hr />
+<h2 id="section-2">いちばん短い例</h2>
+<p>使うのは <code>com.nishiyu.enderframelib.api</code> の下の型だけにしてください。ほかのパッケージには
+<code>@ApiStatus.Internal</code> が付いていて、どの版でも変わることがあります。<code>api.client</code> の型は、クライアントにだけあります。</p>
+<p>サーバーですることは、全て <code>EnderFrameAPI</code> から始まります。MOD の初期化か、それより
+後で呼びます。static の初期化の中では呼ばないでください。</p>
+<pre><code class="language-java">import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.Ui;
+
+// Open a screen for one player from an HTML string.
+EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
+        &lt;style&gt;
+          body { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+          button:hover { background-color: #e5e5e5; }
+        &lt;/style&gt;
+        &lt;h2&gt;Hello&lt;/h2&gt;
+        &lt;p&gt;Diamonds: &lt;span id=&quot;count&quot;&gt;0&lt;/span&gt;&lt;/p&gt;
+        &lt;button onclick=&quot;server:collect&quot;&gt;Collect&lt;/button&gt;
+        &quot;&quot;&quot;).size(320, 200));
+</code></pre>
+<p>押されたときの処理と、開いているページの書き換えです（<a href="headless-state.html">headless-state.html</a>（英語）の方法では、HTML もクライアントに置けます）。</p>
+<pre><code class="language-java">// open returns the state behind the page, or null when the page was not shown.
+UIState ui = EnderFrameAPI.get().open(player, Ui.html(&quot;&quot;&quot;
+        &lt;p&gt;Diamonds: &lt;span data-bind=&quot;count&quot;&gt;0&lt;/span&gt;&lt;/p&gt;
+        &lt;button onclick=&quot;server:collect:1&quot;&gt;Collect&lt;/button&gt;
+        &quot;&quot;&quot;));
+if (ui != null) {
+    ui.set(&quot;count&quot;, countOf(player));
+    // onclick=&quot;server:&lt;name&gt;[:&lt;value&gt;]&quot;. The value comes from the client: check it.
+    ui.onAction(&quot;collect&quot;, (sender, payload) -&gt; {
+        collect(sender, payload.getString(&quot;Value&quot;));
+        ui.set(&quot;count&quot;, countOf(sender));
+    });
+}
+</code></pre>
+<p><code>onAction</code> の無い動作は、開いているメニューと、画面のブロックエンティティに届きます。どちらも
+<code>WebActionReceiver</code>（<code>onWebServerAction(player, action, value, payload)</code>）を実装しているときだけです。サーバーが受け取るのは、
+送ったページに書いてある動作の名前と、<code>onAction</code> のある名前だけです。</p>
+<p><code>ui.loadHtml(html)</code> は、開いたままページ全体を差し替えます。クライアントは違う所だけを変えるので、打った文字も、
+スクロールの位置も、カーソルのある欄も、そのまま残ります。よく変わる物は、代わりに値を入れてください。値だけが送られます。プレイヤーの書いた文字も、
+HTML ではなく値に入れます。ページの中の <code>{{key}}</code> は、値の入る場所として読まれるからです。</p>
+<p>ブロックの画面に出ているページを見られるのは、同じディメンションにいて、画面から 72 ブロック以内にいるか、そのチャンクを
+読み込んでいるプレイヤーだけです。大きな画面は、遠くからも読めるためです。操作できるのは、12 ブロック以内のプレイヤーだけです（
+<a href="commands-and-devkit.html#section-4">サーバーの設定</a>（英語）で変えられます）。距離は、画面の
+いちばん近い所まで測ります。動作は画面の基準のブロックに届きます。同じページを出している画面が
+いくつかあるときは、いちばん近い画面です。サーバーがページを開いてあげたプレイヤー（<code>open</code>・<code>hud</code>・
+<code>/ef</code> のコマンド）は、ログアウトするまで、どこからでも操作できます。ただし、その動作はブロックには届きません。自分で
+<code>WebScreenBlockEntity</code> を実装したときは、形かセッションの ID が変わったら <code>EnderFrameAPI.get().refreshSurface(blockEntity)</code> を、
+画面が無くなったら <code>discardSurface(blockEntity)</code> を呼びます。<code>EnderScreenBlockEntity</code> は、どちらも自分でします。</p>
+<p>データパックの <code>data/mymod/enderframe_ui/menu.html</code> に置いたページを開くには、こう書きます。</p>
+<pre><code class="language-java">EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:menu&quot;).size(320, 200));
+</code></pre>
+<p>出したままにする HUD です。</p>
+<pre><code class="language-java">EnderFrameAPI.get().hud(player, Ui.html(hudHtml));
+EnderFrameAPI.get().clearHud(player);
+
+// An overlay with a session id of its own is drawn together with the overlays of other mods
+String id = &quot;mymod:quests/&quot; + player.getStringUUID();
+EnderFrameAPI.get().hud(player, Ui.html(questHtml).session(id));
+EnderFrameAPI.get().clearHud(player, id);
+</code></pre>
+<p>HUD は、初めに出した順に重なります。<code>clearHud(player)</code> が消すのは、セッションの ID を付けずに出した
+HUD だけです。<code>/ef hud clear</code> は、サーバーが出した HUD を全て消します。</p>
+<p>10 分のあいだ誰も見ず、何も変わらなかったページは閉じます（時間はサーバーの設定です）。<code>isClosed()</code> が <code>true</code> になり、
+古い状態を変えても誰にも届きません。プレイヤーが戻ってきたときにも要るページは、<code>loadFrom</code> で読み込みます。要るときに、
+HTML をもう一度読みます。<code>setPinned(true)</code> で残すこともできます。</p>
+<pre><code class="language-java">UIState board = EnderFrameAPI.get().stateOf(Ui.html(renderBoard(server)).session(&quot;mymod:board&quot;).size(512, 256));
+board.loadFrom(() -&gt; renderBoard(server));  // the current content, every time it is asked
+</code></pre>
+<p><code>/reload</code> でも、このようなページとデータパックのページを読み直し、変わったものを、見ているプレイヤーへ送ります。</p>
+<p><code>/ef</code> のコマンドで作ったホログラムとアイテムは、出しているページと一緒に、ワールドに保存されます。プレイヤーが
+ページを見る権利を失ったときは、その状態の <code>hideFrom(player)</code> を呼び、
+<code>UiProvider.allowsPlayer</code> で断ってください。</p>
+<p>チャンネルを見ている全員に、今の値を送るには、こう書きます（変わった値だけが
+送られます）。</p>
+<pre><code class="language-java">EnderFrameAPI.get().publish(&quot;mymod:stats&quot;, Map.of(&quot;kills&quot;, 12, &quot;coins&quot;, 300));
+// In the document: &lt;span data-channel=&quot;mymod:stats&quot; data-bind=&quot;kills&quot;&gt;&lt;/span&gt;
+
+// Once, from your mod's setup:
+EnderFrameAPI.get().addSubscriptionCheck((player, channel) -&gt; player.hasPermissions(2));
+</code></pre>
+<p>こうして登録した判定と <code>UiProvider</code> は、ワールドを移っても、ゲームが終わるまで続きます。サーバーごとに
+もう一度動くコード（スクリプトや、サーバーの開始の処理）では、2 つ目の引数に <code>RegistrationScope.SERVER</code> を渡してください。その登録は、
+サーバーが止まると外れます。</p>
+<p>自分で ID を決めたページを、誰が使ってよいかは、<code>UiProvider</code> を登録し、
+<code>allowsPlayer</code> を上書きして決めます。ID を付けずに開いたページは、開いたプレイヤーのものなので、これは要りません。</p>
+<pre><code class="language-java">// Once, from your mod's setup:
+EnderFrameAPI.get().registerProvider(new UiProvider() {
+    @Override
+    public boolean matches(String id) {
+        return id.startsWith(&quot;mymod:admin/&quot;);
+    }
+
+    @Override
+    public boolean allowsPlayer(ServerPlayer player, String id) {
+        return player.hasPermissions(2);
+    }
+});
+</code></pre>
+<p>断られたプレイヤーには、ページが届きません。動作も、状態・メニュー・ブロックの
+どこにも届きません。サーバーがページを開くときも同じで、そのプレイヤーには <code>open</code> も <code>hud</code> も何もしません。
+同じ ID を受け持つ <code>UiProvider</code> がいくつかあるときは、全てが許す必要があります。判定は、頼まれるたびに行い、値を送るたびには
+行いません。すでに見ているプレイヤーには、答えが <code>false</code> に変わった後も、値が届き続けます。</p>
+<p>ページは 1 つのパケットで送るので、2,000,000 バイトまでです。それより大きいページは送らず、サーバーのログに
+ページの名前と大きさと上限が出て、プレイヤーには短いチャットが届きます。大きな画像やデータは、HTML に書き込まず、リソースか
+チャンネルで渡してください。</p>
+<hr />
+<h2 id="next">次に読むもの</h2>
+<ul>
+<li><a href="recipes.ja.html">よくある作り方</a>: 店、機械、HUD、入力欄など、そのままコピーできる例です。</li>
+<li><a href="api.ja.html">API の一覧</a>: 全ての型とメソッドを、1 行ずつ説明しています。</li>
+<li><a href="ai-guide.md">AI 用の手引き</a>（英語）: ページの HTML と CSS と決まりを、1 つのファイルにまとめています。AI のツールに渡しても、自分で読んでもかまいません。</li>
+</ul>
+</article>
+</main>
+<footer><a href="#top">↑ 先頭へ</a></footer>
+</body>
+</html>
