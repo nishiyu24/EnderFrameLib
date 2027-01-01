@@ -64,6 +64,8 @@ public final class ScreenPage implements ScreenSupport {
     private final boolean part;
     private float marginRatio;
     private @Nullable ResourceLocation htmlResource;
+    /** 作り手が、プレイヤーの拡大・縮小を許したか（初めは許さない）。 */
+    private boolean zoomable;
     /** 覚えられないページの拡大率（画面を閉じるまで）。 */
     private int ownZoom = PageZoom.NONE;
     private final ZoomLabel zoomLabel = new ZoomLabel();
@@ -85,7 +87,6 @@ public final class ScreenPage implements ScreenSupport {
         this.marginRatio = margin(width, height, container);
         openSession();
         this.input = new EnderScreenDelegate(sessionId, hooks::dropped);
-        if (!part) input.onZoom(this::zoom);
     }
 
     private static boolean responsive(int width, int height) { return width <= 0 || height <= 0; }
@@ -95,7 +96,7 @@ public final class ScreenPage implements ScreenSupport {
     /**
      * 今の窓でこの大きさの画面を開くと決まる、ページの大きさ（画面を作る前にセッションを作る側が聞く）。
      *
-     * @param file ページのファイル（{@link PageFiles#at}。分からなければ null）
+     * @param file 拡大・縮小を許したページのファイル（{@link PageFiles#at}）。許していないか、分からなければ null
      */
     public static PageSize firstSize(int width, int height, boolean container, @Nullable String file) {
         return WebViewport.sizeInWindow(width, height, responsive(width, height), margin(width, height, container), PageZoom.of(file, PageZoom.NONE));
@@ -149,7 +150,14 @@ public final class ScreenPage implements ScreenSupport {
         return type.getPackage() == ScreenPage.class.getPackage() ? null : type.getName();
     }
 
-    private int zoom() { return PageZoom.of(zoomName(), ownZoom); }
+    @Override
+    public void allowZoom() {
+        if (part) return;
+        zoomable = true;
+        input.onZoom(this::zoom);
+    }
+
+    private int zoom() { return zoomable ? PageZoom.of(zoomName(), ownZoom) : PageZoom.NONE; }
 
     /** プレイヤーが {@code by} 目盛り動かした（0 なら元へ）。大きさは、次のフレームの {@link #fit} が替える。 */
     private void zoom(int by) {

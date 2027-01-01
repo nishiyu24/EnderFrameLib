@@ -1,10 +1,11 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.config.EnderFrameBuiltInConfig;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * プレイヤーがページごとに決めた拡大率（%。EF14-4）。ページのファイルか、画面の型の名前で覚え、ゲームを終えても残す。設定の {@code uiZoomPercent}（全部のページ）に
- * 掛ける。初めの 100 は書かない。
+ * 掛ける。初めの 100 は書かない。設定の {@code pageZoom} で切れる。
  */
 public final class PageZoom {
     /** 元の大きさ。 */
@@ -22,8 +23,12 @@ public final class PageZoom {
         return game != null ? game.storage.own("zoom") : null;
     }
 
-    /** ページ {@code page} の拡大率。覚えていない・読めないなら {@code otherwise}。 */
+    /** プレイヤーが使うことにしているか。 */
+    static boolean on() { return EnderFrameBuiltInConfig.CURRENT.pageZoom; }
+
+    /** ページ {@code page} の拡大率。覚えていない・読めないなら {@code otherwise}。設定で切ってあれば元の大きさ（覚えたものは消さない）。 */
     public static int of(@Nullable String page, int otherwise) {
+        if (!on()) return NONE;
         KeptValues kept = page != null ? kept() : null;
         String text = kept != null ? kept.get(page) : null;
         if (text != null) for (int step : STEPS) if (text.equals(Integer.toString(step))) return step;

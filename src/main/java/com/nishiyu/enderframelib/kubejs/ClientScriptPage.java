@@ -29,6 +29,7 @@ public final class ClientScriptPage extends ScriptPage {
     /** スクリプトの書いたページを映す。 */
     ClientScriptPage show(PageRef ref) {
         name = ref.name() != null ? ref.name().toString() : id;
+        page.zoomable(ref.zoom());
         page.show(ref.name() != null ? name : null, ref.html() != null ? ref.html() : "", ref.width(), ref.height());
         return this;
     }

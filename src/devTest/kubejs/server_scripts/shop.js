@@ -6,7 +6,7 @@ function goods() {
 }
 
 function openShop(player) {
-  EnderFrame.open(player, { page: 'kubetest:shop', width: 200, height: 120 }).set({ coins: 10, goods: goods(), said: '' })
+  EnderFrame.open(player, { page: 'kubetest:shop', width: 200, height: 120, zoom: true }).set({ coins: 10, goods: goods(), said: '' })
 }
 
 EnderFrameEvents.action('kubetest:shop', event => {

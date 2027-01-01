@@ -112,6 +112,7 @@ class ThirdPartyModCompileTest {
                         super(Component.literal("Shop"), "example_shop", 640, 360);
                         setHtmlResource(PAGE);
                         setViewportMarginRatio(0.9f);
+                        allowZoom();
                     }
 
                     @Override
@@ -259,12 +260,12 @@ class ThirdPartyModCompileTest {
                     api.registerProvider(provider);
                     api.unregisterProvider(provider);
                     if (!api.isInstalledFor(player)) return;
-                    UIState state = api.open(player, Ui.html("<p data-bind='text: hp'></p>").session("example:stats"));
+                    UIState state = api.open(player, Ui.html("<p data-bind='text: hp'></p>").session("example:stats").allowZoom());
                     if (state != null) state.set("hp", 20).set("tool", player.getMainHandItem()).setAccessValidator(p -> p == player);
                     String tool = ItemText.of(player.getMainHandItem(), player.registryAccess());
                     if (tool.length() < ItemText.MAX_LENGTH) api.publish("example:tools", Map.of(player.getStringUUID(), tool));
                     SimpleContainer box = new SimpleContainer(3);
-                    UIState crusher = api.open(player, Ui.template("example:crusher").instance("example_crusher"), PageMenu.create()
+                    UIState crusher = api.open(player, Ui.template("example:crusher").instance("example_crusher").allowZoom(), PageMenu.create()
                             .slot(box, 0, slot -> slot.accepts(Ingredient.of(Items.COAL)).max(16).noShiftClick())
                             .slot(box, 1, slot -> slot.acceptsIf(stack -> !stack.isEmpty()))
                             .slot(box, 2, slot -> slot.takeOnly().onTake((by, taken) -> by.giveExperiencePoints(taken.getCount())))

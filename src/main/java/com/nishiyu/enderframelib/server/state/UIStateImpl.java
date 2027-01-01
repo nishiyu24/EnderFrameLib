@@ -93,6 +93,7 @@ public class UIStateImpl implements UIState {
     private volatile WeakReference<BlockEntity> owner;
 
     private volatile Predicate<ServerPlayer> accessValidator;
+    private volatile boolean zoomable;
 
     /** テンプレートの状態。 */
     public UIStateImpl(@NotNull String templateId, @NotNull String instanceId) {
@@ -441,6 +442,11 @@ public class UIStateImpl implements UIState {
         accessValidator = null;
     }
 
+    /** 画面に出したとき、プレイヤーがページを拡大・縮小できるか（{@code Ui#zoomable}）。次に見せる人から。 */
+    public void setZoomable(boolean zoomable) { this.zoomable = zoomable; }
+
+    public boolean isZoomable() { return zoomable; }
+
     // ------------------------------------------------------------------ 見せる
 
     @Override
@@ -503,7 +509,7 @@ public class UIStateImpl implements UIState {
             for (String key : snapshot.getAllKeys()) keyTable = keyTable.with(key);
             int sync = NEXT_NUMBER.incrementAndGet();
             viewers.join(player).sent(pageVersion(), sync);
-            packet = new OpenUiS2CPacket(content, instanceId, wireId, keyTable, snapshot, placement, width, height, sync);
+            packet = new OpenUiS2CPacket(content, instanceId, wireId, keyTable, snapshot, placement, width, height, zoomable, sync);
             // 他に閲覧者がいなければ、辞書の全体を知っているのはこの閲覧者だけで、差分で名前を添え直す必要はない
             if (firstViewer) announcedKeys = keyTable.size();
         }

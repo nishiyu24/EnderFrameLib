@@ -24,8 +24,11 @@ class ScreenZoomTest {
     private static final int W = 1000, H = 500;
 
     private static final class Probe extends AbstractEnderScreen {
-        Probe(int width, int height) {
+        Probe(int width, int height) { this(width, height, true); }
+
+        Probe(int width, int height, boolean zoomable) {
             super(Component.literal("zoom"), ID, width, height);
+            if (zoomable) allowZoom();
             this.width = W;
             this.height = H;
             init();
@@ -55,6 +58,8 @@ class ScreenZoomTest {
         }
 
         double scale() { return support().scale(); }
+
+        int width() { return session().width(); }
     }
 
     @TempDir Path folder;
@@ -125,11 +130,53 @@ class ScreenZoomTest {
         }
     }
 
+    /** 作り手が許していないページは、プレイヤーが大きさを変えられない。ホイールとキーは、ページのもの。 */
+    @Test
+    void aPageKeepsItsSizeUnlessItsAuthorAllowsTheZoom() {
+        Probe screen = new Probe(0, 0, false);
+        screen.wheel(KeyMods.CONTROL, 50, 1);
+        assertEquals(W, screen.width());
+        screen.wheel(KeyMods.CONTROL, 50, -1);
+        assertTrue(scrolled(screen) > 0, "ふつうのホイールとして届く");
+        PageZoom.keep(Probe.class.getName(), 125);
+        assertEquals(W, screen.frame().width(), "前に許していたときの大きさも使わない");
+        screen.key(GLFW.GLFW_KEY_0, GLFW.GLFW_MOD_CONTROL);
+        assertEquals(125, PageZoom.of(Probe.class.getName(), 100), "キーも取らない");
+
+        UiScreen shared = new UiScreen(ID, 0, 0, PAGE, false);
+        shared.support().fit(W, H);
+        SessionTesting.hold(session(), KeyMods.CONTROL);
+        session().input().wheel(50, 50, 0, 1);
+        SessionTesting.hold(session(), 0);
+        shared.support().fit(W, H);
+        SessionTesting.step(session());
+        assertEquals(W, session().width(), "共通の画面に出したページ");
+    }
+
+    /** 設定で切ると、ホイールとキーはページのもので、覚えた大きさも使わない。入れ直すと、覚えた大きさに戻る。 */
+    @Test
+    void thePlayerCanTurnItOff() {
+        Probe screen = new Probe(0, 0);
+        screen.wheel(KeyMods.CONTROL, 50, 1);
+        assertEquals(910, session().width());
+        EnderFrameBuiltInConfig.CURRENT.pageZoom = false;
+        try {
+            assertEquals(W, screen.frame().width(), "開いている画面も、すぐ元の大きさ");
+            screen.wheel(KeyMods.CONTROL, 50, -1);
+            assertTrue(scrolled(screen) > 0, "ふつうのホイールとして届く");
+            screen.key(GLFW.GLFW_KEY_0, GLFW.GLFW_MOD_CONTROL);
+            assertEquals(W, session().width());
+        } finally {
+            EnderFrameBuiltInConfig.CURRENT.pageZoom = true;
+        }
+        assertEquals(910, screen.frame().width(), "覚えた大きさは消さない");
+    }
+
     /** この MOD の共通の画面に出した、ファイルの無いページは、開いている間だけ覚える（どのページか分からない）。 */
     @Test
     void aPageWithoutANameForgetsItsZoom() {
         for (int i = 0; i < 2; i++) {
-            UiScreen screen = new UiScreen(ID, 0, 0, PAGE);
+            UiScreen screen = new UiScreen(ID, 0, 0, PAGE, true);
             screen.support().load(false);
             screen.support().fit(W, H);
             SessionTesting.step(session());

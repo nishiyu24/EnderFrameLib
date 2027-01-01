@@ -81,7 +81,7 @@ class DeveloperKeysTest {
         CompoundTag values = new CompoundTag();
         values.putInt("n", 7);
         FromServer.open("mymod:panel", ID, values);
-        UiScreen screen = new UiScreen(ID, 200, 100, null);
+        UiScreen screen = new UiScreen(ID, 200, 100, null, false);
         screen.support().load(false);
         assertEquals("old", text("p"));
 

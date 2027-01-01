@@ -8,6 +8,9 @@ public interface MenuPage {
     /** ページの ID。 */
     String id();
 
+    /** プレイヤーが拡大・縮小できるか。 */
+    boolean zoomable();
+
     void value(String key, @Nullable Object value);
 
     /** ページがまだあり、{@code player} が操作してよいか。 */

@@ -71,6 +71,7 @@
 <tr><td><code>template(templateId)</code></td><td>クライアントのリソースにあるページ（<code>assets/&lt;mod&gt;/enderframe_ui/&lt;名前&gt;.html</code>）。サーバーは値だけを送る。</td></tr>
 <tr><td><code>datapack(uiId)</code></td><td>サーバーのデータパックにあるページ（<code>data/&lt;mod&gt;/enderframe_ui/&lt;名前&gt;.html</code>）。</td></tr>
 <tr><td><code>html(html)</code></td><td>HTML の文字列のページ。</td></tr>
+<tr><td><code>zoomable()</code></td><td>プレイヤーがページを拡大・縮小できるか。<code>allowZoom()</code> を呼ばなければ、できない。</td></tr>
 </tbody>
 </table>
 <h3><code>Ui.Template</code></h3>
@@ -78,11 +79,12 @@
 <table>
 <thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
 <tbody>
-<tr><td><code>new Template(templateId, instanceId, state, blockEntity)</code></td><td>全ての部品を一度に渡す。ふつうは <code>Ui.template</code> から始める。</td></tr>
+<tr><td><code>new Template(templateId, instanceId, state, blockEntity, zoomable)</code></td><td>全ての部品を一度に渡す。ふつうは <code>Ui.template</code> から始める。</td></tr>
 <tr><td><code>at(blockEntity)</code></td><td>このブロックのもの。ブロックの状態を使う。</td></tr>
 <tr><td><code>instance(instanceId)</code></td><td>ブロックに属さず、この ID を持つ。同じ ID を開いたプレイヤーは値を共有する。</td></tr>
 <tr><td><code>state(state)</code></td><td>この状態を使う。</td></tr>
 <tr><td><code>blockInstanceId(blockEntity)</code><br /><code>blockInstanceId(dimension, pos)</code></td><td>ライブラリがブロックに付ける ID。サーバーとクライアントで同じになる。</td></tr>
+<tr><td><code>allowZoom()</code></td><td>プレイヤーが、Ctrl とホイールでページを拡大・縮小できるようにする。書かなければ、大きさは変わらない。</td></tr>
 </tbody>
 </table>
 <h3><code>Ui.Datapack</code></h3>
@@ -90,9 +92,10 @@
 <table>
 <thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
 <tbody>
-<tr><td><code>new Datapack(uiId, width, height, sessionId)</code></td><td>全ての部品を一度に渡す。ふつうは <code>Ui.datapack</code> から始める。</td></tr>
+<tr><td><code>new Datapack(uiId, width, height, sessionId, zoomable)</code></td><td>全ての部品を一度に渡す。ふつうは <code>Ui.datapack</code> から始める。</td></tr>
 <tr><td><code>size(width, height)</code></td><td>CSS のピクセルでの大きさ。書かなければ、ウィンドウいっぱいになる。</td></tr>
 <tr><td><code>session(sessionId)</code></td><td>固有の ID。何人かで共有するページや HUD に付ける。書かなければ、1 人のプレイヤーのものになる。</td></tr>
+<tr><td><code>allowZoom()</code></td><td>テンプレートと同じ。</td></tr>
 </tbody>
 </table>
 <h3><code>Ui.Html</code></h3>
@@ -100,9 +103,10 @@
 <table>
 <thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
 <tbody>
-<tr><td><code>new Html(html, width, height, sessionId)</code></td><td>全ての部品を一度に渡す。ふつうは <code>Ui.html</code> から始める。</td></tr>
+<tr><td><code>new Html(html, width, height, sessionId, zoomable)</code></td><td>全ての部品を一度に渡す。ふつうは <code>Ui.html</code> から始める。</td></tr>
 <tr><td><code>size(width, height)</code></td><td>データパックのページと同じ。</td></tr>
 <tr><td><code>session(sessionId)</code></td><td>データパックのページと同じ。</td></tr>
+<tr><td><code>allowZoom()</code></td><td>テンプレートと同じ。</td></tr>
 </tbody>
 </table>
 <h3><code>HudOptions</code></h3>
@@ -274,6 +278,7 @@
 <thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
 <tbody>
 <tr><td><code>setViewportMarginRatio(ratio)</code></td><td>ページがウィンドウのうちどれだけまで使うか（0.1〜1）。</td></tr>
+<tr><td><code>allowZoom()</code></td><td>プレイヤーが、Ctrl とホイールでページを拡大・縮小できるようにする。コンストラクターで呼ぶ。呼ばなければ、大きさは変わらない。</td></tr>
 <tr><td><code>updateViewportTransform()</code></td><td>ページの場所を決める。ウィンドウの大きさで余白を変えるときに上書きする。</td></tr>
 <tr><td><code>toWebX(mouseX)</code><br /><code>toWebY(mouseY)</code></td><td>GUI の単位から CSS のピクセルへ。</td></tr>
 </tbody>

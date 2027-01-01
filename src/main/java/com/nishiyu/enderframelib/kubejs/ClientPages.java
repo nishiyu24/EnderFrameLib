@@ -33,7 +33,7 @@ public final class ClientPages {
 
     ClientPages(PageEvents events) { this.events = events; }
 
-    @Info("Opens a page as a screen: EnderFrame.open('mypack:journal').set('entries', 12). The page is 'mypack:journal' (the file kubejs/assets/mypack/enderframe_ui/journal.html), '<p>some HTML</p>' or {page: 'mypack:journal', width: 300, height: 200, id: 'journal'}. The server is not involved.")
+    @Info("Opens a page as a screen: EnderFrame.open('mypack:journal').set('entries', 12). The page is 'mypack:journal' (the file kubejs/assets/mypack/enderframe_ui/journal.html), '<p>some HTML</p>' or {page: 'mypack:journal', width: 300, height: 200, id: 'journal'}. With zoom: true the player can zoom it with Ctrl and the wheel. The server is not involved.")
     public ClientScriptPage open(KubeJSContext cx, Object page) {
         PageRef ref = ref(cx, page);
         return at(ref, ref.id() != null ? ref.id() : "screen/" + (ref.name() != null ? ref.name() : "html"), ref.id() == null).open();

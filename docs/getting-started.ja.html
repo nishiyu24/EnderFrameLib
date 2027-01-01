@@ -152,10 +152,13 @@ HTML ではなく値に入れます。ページの中の <code>{{key}}</code> �
 <p>データパックの <code>data/mymod/enderframe_ui/menu.html</code> に置いたページを開くには、こう書きます。</p>
 <pre><code class="language-java">EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:menu&quot;).size(320, 200));
 </code></pre>
-<p>プレイヤーは、ブラウザと同じように画面を拡大・縮小できます。Ctrl を押しながらホイールを回し、Ctrl+0 で元に戻します。大きさはページごとに覚え、
-ゲームを終えても残ります。窓いっぱいのページは、入る CSS ピクセルの数を変えて組み直します。大きさを決めたページは、小さくだけなります。
-先に受けるのはページです。ページがイベントを取り消す（<code>preventDefault()</code>）か、その場所に <code>onwheel</code> があれば、拡大・縮小しません。
-HUD、ワールドの画面、ほかの画面の中に置いたページは、拡大・縮小しません。</p>
+<p>ページは、決めた大きさのまま出ます。プレイヤーがブラウザのように拡大・縮小してよいページには、許可を付けます。</p>
+<pre><code class="language-java">EnderFrameAPI.get().open(player, Ui.template(&quot;mymod:map&quot;).instance(&quot;main&quot;).allowZoom());
+</code></pre>
+<p>許可したページは、Ctrl を押しながらホイールを回すと大きさが変わり、Ctrl+0 で元に戻ります。自分で作った画面のクラスでは、コンストラクターで <code>allowZoom()</code> を呼びます。
+KubeJS では <code>zoom: true</code> と書きます。大きさはページごとに覚え、ゲームを終えても残ります。窓いっぱいのページは、入る CSS ピクセルの数を変えて組み直します。
+大きさを決めたページは、小さくだけなります。先に受けるのはページです。ページがイベントを取り消す（<code>preventDefault()</code>）か、その場所に <code>onwheel</code> があれば、拡大・縮小しません。
+HUD、ワールドの画面、ほかの画面の中に置いたページは、許可しても変わりません。プレイヤーは、設定の「Ctrl とホイールで拡大・縮小」で、全てのページの拡大・縮小を切れます。</p>
 <p>出したままにする HUD です。</p>
 <pre><code class="language-java">EnderFrameAPI.get().hud(player, Ui.html(hudHtml));
 EnderFrameAPI.get().clearHud(player);

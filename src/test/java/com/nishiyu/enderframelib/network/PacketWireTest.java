@@ -60,7 +60,7 @@ class PacketWireTest {
     }
 
     private static OpenUiS2CPacket open(PageContent page, StateNbtConverter.KeyTable keys, CompoundTag values) {
-        return new OpenUiS2CPacket(page, "wire:1", 9001, keys, values, UiPlacement.HUD, 320, 200, 7);
+        return new OpenUiS2CPacket(page, "wire:1", 9001, keys, values, UiPlacement.HUD, 320, 200, true, 7);
     }
 
     private static void survives(PageContent page) {
@@ -226,7 +226,7 @@ class PacketWireTest {
                 .slot(new Slot(items, 5, 0, 0) {
                     @Override public int getMaxStackSize() { return 3; }
                 }).withoutInventory();
-        OpenMenuS2CPacket sent = new OpenMenuS2CPacket(42, "menu_1", 176, 90, menu.forClient());
+        OpenMenuS2CPacket sent = new OpenMenuS2CPacket(42, "menu_1", 176, 90, true, menu.forClient());
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY, ConnectionType.NEOFORGE);
         OpenMenuS2CPacket read;
         try {

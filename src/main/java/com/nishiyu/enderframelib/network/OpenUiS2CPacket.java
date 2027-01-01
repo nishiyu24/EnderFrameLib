@@ -17,6 +17,7 @@ import org.jetbrains.annotations.NotNull;
  *
  * @param width  文書の幅（CSS px）。0 ならサーバーは決めない（画面なら窓いっぱい、ほかはクライアントの今の大きさ）
  * @param height 文書の高さ（同じ決まり）
+ * @param zoomable 画面に出したとき、プレイヤーが拡大・縮小できるか（ほかの所では使わない）
  * @param sync   送った順の番号（{@link StopViewingC2SPacket} が、最後に受け取った番号を添える）
  */
 public record OpenUiS2CPacket(
@@ -28,6 +29,7 @@ public record OpenUiS2CPacket(
         UiPlacement placement,
         int width,
         int height,
+        boolean zoomable,
         int sync
 ) implements CustomPacketPayload {
 
@@ -47,7 +49,7 @@ public record OpenUiS2CPacket(
         UiPlacement placement = buf.readEnum(UiPlacement.class);
         int width = buf.readVarInt();
         int height = buf.readVarInt();
-        return new OpenUiS2CPacket(page, instanceId, wireId, keys, initialState, placement, width, height, buf.readVarInt());
+        return new OpenUiS2CPacket(page, instanceId, wireId, keys, initialState, placement, width, height, buf.readBoolean(), buf.readVarInt());
     }
 
     public void write(FriendlyByteBuf buf) {
@@ -59,6 +61,7 @@ public record OpenUiS2CPacket(
         buf.writeEnum(placement);
         buf.writeVarInt(Math.max(0, width));
         buf.writeVarInt(Math.max(0, height));
+        buf.writeBoolean(zoomable);
         buf.writeVarInt(sync);
     }
 

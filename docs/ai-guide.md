@@ -56,7 +56,8 @@ Which kind of `Ui`: `Ui.template` for a page of a mod, `Ui.datapack` when a serv
 know it before, `Ui.html` only for a page of a few lines. `Ui.template` needs to know what it belongs to: `.at(blockEntity)` or `.instance("mymod:board")`.
 `Ui.datapack` and `Ui.html` belong to one player, unless you give an id with `.session("mymod:board")`.
 
-Players can zoom a screen with Ctrl and the wheel (Ctrl+0 goes back), from 50% to 300%. A page that fills the window then gets fewer or more CSS pixels, so
+A page keeps its size. Add `.allowZoom()` to the `Ui` (`allowZoom()` in the constructor of a screen class, `zoom: true` in KubeJS) only when it reads well at other sizes,
+such as a map or a long text: the player can then zoom it with Ctrl and the wheel (Ctrl+0 goes back), from 50% to 300%. A page that fills the window gets fewer or more CSS pixels, so
 let it wrap and scroll. A page of a fixed size only gets smaller. Use `onwheel` or `preventDefault()` only where the page needs the wheel for itself.
 
 A page without a background is transparent. On a screen, set one on `body` or use a theme. On a HUD, leave it out.

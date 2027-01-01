@@ -76,6 +76,7 @@ class BuiltInSettingsTest {
         assertEquals(WorldSharpness.AUTO, config.worldSharpness);
         assertTrue(config.showHud);
         assertTrue(config.hudInFront);
+        assertTrue(config.pageZoom);
         assertEquals(100, config.mediaVolume);
         assertEquals(TrackerBoards.LIMIT, config.trackerLimit);
         ConfigEntry boards = EnderFrameBuiltInConfig.class.getDeclaredField("trackerLimit").getAnnotation(ConfigEntry.class);

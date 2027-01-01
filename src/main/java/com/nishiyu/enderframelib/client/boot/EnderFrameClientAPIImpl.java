@@ -61,7 +61,7 @@ public final class EnderFrameClientAPIImpl implements EnderFrameClientAPI {
 
         Minecraft mc = Minecraft.getInstance();
         if (mc != null) {
-            mc.execute(() -> mc.setScreen(new UiScreen(id, targetW, targetH, html)));
+            mc.execute(() -> mc.setScreen(new UiScreen(id, targetW, targetH, html, ui.zoomable())));
         }
         return new Handle(id);
     }

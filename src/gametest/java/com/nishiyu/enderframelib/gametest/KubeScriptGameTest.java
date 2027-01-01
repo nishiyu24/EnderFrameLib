@@ -71,6 +71,7 @@ public final class KubeScriptGameTest {
         UIStateImpl shop = shown(helper, player, "shop");
         helper.assertTrue("kubetest:shop".equals(shop.name()), "the name of the page: " + shop.name());
         same(helper, 10, shop.get("coins"), "a whole number of a script");
+        helper.assertTrue(shop.isZoomable(), "zoom: true");
         Map<?, ?> bread = (Map<?, ?>) ((List<?>) shop.get("goods")).get(1);
         same(helper, "minecraft:bread minecraft:bread*2 Bread 5", bread.get("id") + " " + bread.get("icon") + " " + bread.get("name") + " " + bread.get("price"), "a row of a list");
 
@@ -209,7 +210,7 @@ public final class KubeScriptGameTest {
     public static void aMistakeIsReportedWithItsLine(GameTestHelper helper) {
         ServerPlayer player = PageMenuGameTest.player(helper);
         UIStateImpl mistakes = (UIStateImpl) EnderFrameAPI.get().hud(player, Ui.html("<button onclick='server:make'>").session("kubetest:mistakes"));
-        for (String wrong : new String[] {"page", "option", "value", "unknown", "noblock", "nosuchblock", "noscreen", "handler"}) act(player, mistakes, "make", wrong);
+        for (String wrong : new String[] {"page", "option", "zoom", "value", "unknown", "noblock", "nosuchblock", "noscreen", "handler"}) act(player, mistakes, "make", wrong);
         act(player, shownTo(player).stream().filter(page -> page != mistakes).findFirst().orElseThrow(), "go", "");
         act(player, mistakes, "make", "menu");
         for (int i = 0; i < 5; i++) player.containerMenu.broadcastChanges();
@@ -218,7 +219,7 @@ public final class KubeScriptGameTest {
         helper.succeedWhen(() -> {
             List<String> lines = lines();
             for (String[] wanted : new String[][] {
-                    {"'kubetest shop' is not the name of a page", "page:"}, {"a page has no 'widht'", "option:"}, {"the value 'f' is a", "value:"},
+                    {"'kubetest shop' is not the name of a page", "page:"}, {"a page has no 'widht'", "option:"}, {"zoom is true when the player may zoom the page, or false, not big", "zoom:"}, {"the value 'f' is a", "value:"},
                     {"The page 'kubetest:shpo' is not on the server", "unknown:"},
                     {"placeScreen needs a block", "noblock:"}, {"there is no block 'kubetest:scren'. Register one in kubejs/startup_scripts", "nosuchblock:"}, {"'minecraft:stone' is no screen block", "noscreen:"},
                     {"has no onclick=\"server:gone\"", "handler:"},

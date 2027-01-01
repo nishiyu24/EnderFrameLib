@@ -31,6 +31,9 @@ public class EnderFrameBuiltInConfig {
     public volatile int uiZoomPercent = 100;
 
     @ConfigEntry(category = "Rendering")
+    public volatile boolean pageZoom = true;
+
+    @ConfigEntry(category = "Rendering")
     public volatile boolean prepareAtStartup = true;
 
     @ConfigEntry(

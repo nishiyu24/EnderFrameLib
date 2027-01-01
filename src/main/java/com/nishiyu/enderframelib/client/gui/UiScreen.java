@@ -10,10 +10,14 @@ public final class UiScreen extends AbstractEnderScreen {
     private final @Nullable String html;
     private final PageTitle pageTitle = new PageTitle(support());
 
-    /** @param html 手元のページ（サーバーのページなら null） */
-    public UiScreen(String sessionId, int width, int height, @Nullable String html) {
+    /**
+     * @param html     手元のページ（サーバーのページなら null）
+     * @param zoomable プレイヤーが拡大・縮小できるか
+     */
+    public UiScreen(String sessionId, int width, int height, @Nullable String html, boolean zoomable) {
         super(Component.translatable("enderframelib.screen.page"), sessionId, width, height);
         this.html = html;
+        if (zoomable) allowZoom();
     }
 
     @Override

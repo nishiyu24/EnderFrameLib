@@ -48,7 +48,7 @@ public final class ServerPages {
     @Info("Whether this player has EnderFrameLib. Pages are not shown to others, and nothing happens then.")
     public boolean has(ServerPlayer player) { return EnderFrameAPI.get().isInstalledFor(player); }
 
-    @Info("Opens a page as a screen: EnderFrame.open(player, 'mypack:shop').set('coins', 12). The page is 'mypack:shop', '<p>some HTML</p>' or {page: 'mypack:shop', width: 300, height: 200, id: 'shop'}. With an id, everyone who opens it sees the same values; without, each player has a page of their own.")
+    @Info("Opens a page as a screen: EnderFrame.open(player, 'mypack:shop').set('coins', 12). The page is 'mypack:shop', '<p>some HTML</p>' or {page: 'mypack:shop', width: 300, height: 200, id: 'shop'}. With an id, everyone who opens it sees the same values; without, each player has a page of their own. With zoom: true the player can zoom it with Ctrl and the wheel.")
     public ServerScriptPage open(KubeJSContext cx, ServerPlayer player, Object page) {
         return ScriptCall.checked(cx, () -> page(EnderFrameAPI.get().open(player, PageRef.of(cx, page).ui())));
     }

@@ -75,7 +75,7 @@ public class HeadlessStatePacketTest {
     }
 
     private static OpenUiS2CPacket open(String templateId, String instanceId, int wireId, KeyTable keys, CompoundTag values) {
-        return new OpenUiS2CPacket(PageContent.template(templateId), instanceId, wireId, keys, values, UiPlacement.SCREEN, 0, 0, 1);
+        return new OpenUiS2CPacket(PageContent.template(templateId), instanceId, wireId, keys, values, UiPlacement.SCREEN, 0, 0, false, 1);
     }
 
     private static KeyTable table(String... names) {

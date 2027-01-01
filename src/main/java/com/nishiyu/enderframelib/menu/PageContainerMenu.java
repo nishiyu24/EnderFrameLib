@@ -64,8 +64,8 @@ public final class PageContainerMenu extends AbstractContainerMenu {
         return new PageContainerMenu(opened.containerId(), inventory, opened.sessionId(), opened.width(), opened.height(), opened.menu(), null);
     }
 
-    /** クライアントの側を作る知らせ。 */
-    public OpenMenuS2CPacket opened() { return new OpenMenuS2CPacket(containerId, sessionId, width, height, menu.forClient()); }
+    /** クライアントの側を作る知らせ（サーバーの側で呼ぶ）。 */
+    public OpenMenuS2CPacket opened() { return new OpenMenuS2CPacket(containerId, sessionId, width, height, page != null && page.zoomable(), menu.forClient()); }
 
     /**
      * {@code player} の開いているページのメニューを閉じる（別のページを開く前に）。閉じたときの {@code onClose} が開いたページは、見せないまま閉じる。

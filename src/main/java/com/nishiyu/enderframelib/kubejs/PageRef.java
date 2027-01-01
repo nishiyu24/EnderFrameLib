@@ -21,9 +21,10 @@ import java.util.stream.Collectors;
  * @param html  本文。名前なら null
  * @param id    同じページを何人かで見るときの ID。無ければ null（見る人ごとに別のページ）
  * @param width CSS px。0 なら決めていない。{@code height} も同じ
+ * @param zoom  画面に出したとき、プレイヤーが拡大・縮小できるか
  */
-record PageRef(@Nullable ResourceLocation name, @Nullable String html, @Nullable String id, int width, int height) {
-    private static final Set<String> KEYS = Set.of("page", "html", "id", "width", "height");
+record PageRef(@Nullable ResourceLocation name, @Nullable String html, @Nullable String id, int width, int height, boolean zoom) {
+    private static final Set<String> KEYS = Set.of("page", "html", "id", "width", "height", "zoom");
     private static final int MAX_SIZE = 4096;
 
     /** サーバーのスクリプトの書いたページ。書き方が違えば、スクリプトの行つきで投げる。サーバーに無いページは知らせる。 */
@@ -32,7 +33,7 @@ record PageRef(@Nullable ResourceLocation name, @Nullable String html, @Nullable
     /** @throws IllegalArgumentException ページの書き方でない */
     static PageRef parse(@Nullable Object written) {
         return switch (ScriptValues.plain("page", written)) {
-            case String text -> of(text, null, 0, 0);
+            case String text -> of(text, null, 0, 0, false);
             case Map<?, ?> spec -> of(spec);
             case null, default -> throw new IllegalArgumentException("a page is written as 'mypack:shop', '<p>some HTML</p>' or {page: 'mypack:shop', width: 300, height: 200}, not " + written);
         };
@@ -57,17 +58,19 @@ record PageRef(@Nullable ResourceLocation name, @Nullable String html, @Nullable
         if ((spec.get("page") == null) == (spec.get("html") == null)) throw new IllegalArgumentException("a page needs either page: 'mypack:shop' or html: '<p>…</p>'");
         String id = spec.get("id") != null ? id(String.valueOf(spec.get("id"))) : null;
         int width = size(spec, "width"), height = size(spec, "height");
-        if (spec.get("html") != null) return new PageRef(null, String.valueOf(spec.get("html")), id, width, height);
-        return of(String.valueOf(spec.get("page")), id, width, height);
+        Object zoom = spec.get("zoom");
+        if (zoom != null && !(zoom instanceof Boolean)) throw new IllegalArgumentException("zoom is true when the player may zoom the page, or false, not " + zoom);
+        if (spec.get("html") != null) return new PageRef(null, String.valueOf(spec.get("html")), id, width, height, Boolean.TRUE.equals(zoom));
+        return of(String.valueOf(spec.get("page")), id, width, height, Boolean.TRUE.equals(zoom));
     }
 
-    private static PageRef of(String text, @Nullable String id, int width, int height) {
-        if (text.stripLeading().startsWith("<")) return new PageRef(null, text, id, width, height);
+    private static PageRef of(String text, @Nullable String id, int width, int height, boolean zoom) {
+        if (text.stripLeading().startsWith("<")) return new PageRef(null, text, id, width, height, zoom);
         ResourceLocation name = ResourceLocation.tryParse(text.trim());
         if (name == null || !text.contains(":")) {
             throw new IllegalArgumentException("'" + text + "' is not the name of a page. Write 'mypack:shop' (small letters, digits, _ - . /), or HTML that starts with <");
         }
-        return new PageRef(name, null, id, width, height);
+        return new PageRef(name, null, id, width, height, zoom);
     }
 
     /** @throws IllegalArgumentException ID に使えない字がある */
@@ -86,7 +89,7 @@ record PageRef(@Nullable ResourceLocation name, @Nullable String html, @Nullable
     Ui ui() { return ui(id); }
 
     Ui ui(@Nullable String id) {
-        return name != null ? Ui.datapack(name.toString()).size(width, height).session(id) : Ui.html(html).size(width, height).session(id);
+        return name != null ? new Ui.Datapack(name.toString(), width, height, id, zoom) : new Ui.Html(html, width, height, id, zoom);
     }
 
     /** ワールドに置くページの名前。サーバーを起動し直した後も読み直せるように、名前のあるものだけ。 */

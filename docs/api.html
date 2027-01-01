@@ -71,6 +71,7 @@
 <tr><td><code>template(templateId)</code></td><td>A page in the resources of the client: <code>assets/&lt;mod&gt;/enderframe_ui/&lt;name&gt;.html</code>. The server sends only values.</td></tr>
 <tr><td><code>datapack(uiId)</code></td><td>A page in the data packs of the server: <code>data/&lt;mod&gt;/enderframe_ui/&lt;name&gt;.html</code>.</td></tr>
 <tr><td><code>html(html)</code></td><td>A page from a text with HTML.</td></tr>
+<tr><td><code>zoomable()</code></td><td>Whether the player can zoom the page. No, unless you call <code>allowZoom()</code>.</td></tr>
 </tbody>
 </table>
 <h3><code>Ui.Template</code></h3>
@@ -78,11 +79,12 @@
 <table>
 <thead><tr><th>Call</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><code>new Template(templateId, instanceId, state, blockEntity)</code></td><td>All parts at once. Usually you begin with <code>Ui.template</code>.</td></tr>
+<tr><td><code>new Template(templateId, instanceId, state, blockEntity, zoomable)</code></td><td>All parts at once. Usually you begin with <code>Ui.template</code>.</td></tr>
 <tr><td><code>at(blockEntity)</code></td><td>It belongs to this block, and uses the state of the block.</td></tr>
 <tr><td><code>instance(instanceId)</code></td><td>It belongs to no block and has this id. Players who open the same id share the values.</td></tr>
 <tr><td><code>state(state)</code></td><td>Uses this state.</td></tr>
 <tr><td><code>blockInstanceId(blockEntity)</code><br /><code>blockInstanceId(dimension, pos)</code></td><td>The id that the library gives to a block. It is the same on both sides.</td></tr>
+<tr><td><code>allowZoom()</code></td><td>Lets the player zoom the page with Ctrl and the wheel. Without it, the page keeps its size.</td></tr>
 </tbody>
 </table>
 <h3><code>Ui.Datapack</code></h3>
@@ -90,9 +92,10 @@
 <table>
 <thead><tr><th>Call</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><code>new Datapack(uiId, width, height, sessionId)</code></td><td>All parts at once. Usually you begin with <code>Ui.datapack</code>.</td></tr>
+<tr><td><code>new Datapack(uiId, width, height, sessionId, zoomable)</code></td><td>All parts at once. Usually you begin with <code>Ui.datapack</code>.</td></tr>
 <tr><td><code>size(width, height)</code></td><td>The size in CSS pixels. Without it, the page fills the window.</td></tr>
 <tr><td><code>session(sessionId)</code></td><td>An id of its own, for a page that several players share, or for a HUD. Without it, the page belongs to one player.</td></tr>
+<tr><td><code>allowZoom()</code></td><td>As for a template.</td></tr>
 </tbody>
 </table>
 <h3><code>Ui.Html</code></h3>
@@ -100,9 +103,10 @@
 <table>
 <thead><tr><th>Call</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><code>new Html(html, width, height, sessionId)</code></td><td>All parts at once. Usually you begin with <code>Ui.html</code>.</td></tr>
+<tr><td><code>new Html(html, width, height, sessionId, zoomable)</code></td><td>All parts at once. Usually you begin with <code>Ui.html</code>.</td></tr>
 <tr><td><code>size(width, height)</code></td><td>As for a data pack page.</td></tr>
 <tr><td><code>session(sessionId)</code></td><td>As for a data pack page.</td></tr>
+<tr><td><code>allowZoom()</code></td><td>As for a template.</td></tr>
 </tbody>
 </table>
 <h3><code>HudOptions</code></h3>
@@ -274,6 +278,7 @@
 <thead><tr><th>Call</th><th>What it does</th></tr></thead>
 <tbody>
 <tr><td><code>setViewportMarginRatio(ratio)</code></td><td>How much of the window the page uses at most, from 0.1 to 1.</td></tr>
+<tr><td><code>allowZoom()</code></td><td>Lets the player zoom the page with Ctrl and the wheel. Call it in the constructor. Without it, the page keeps its size.</td></tr>
 <tr><td><code>updateViewportTransform()</code></td><td>Places the page. Override it to change the margin with the size of the window.</td></tr>
 <tr><td><code>toWebX(mouseX)</code><br /><code>toWebY(mouseY)</code></td><td>GUI units to CSS pixels.</td></tr>
 </tbody>

@@ -135,6 +135,14 @@ public class AbstractEnderScreen extends Screen implements EnderScreen {
         support.setMarginRatio(ratio);
     }
 
+    /**
+     * Lets the player zoom the page with Ctrl and the wheel, and go back with Ctrl+0. Without this the page keeps its size.
+     * Call it in the constructor. Players can turn the zoom off for all pages in the settings.
+     */
+    protected final void allowZoom() {
+        support.allowZoom();
+    }
+
     /** Places the page in the window. Called before every frame; override it to change the margin with the size. */
     protected void updateViewportTransform() {
         support.fit(this.width, this.height);

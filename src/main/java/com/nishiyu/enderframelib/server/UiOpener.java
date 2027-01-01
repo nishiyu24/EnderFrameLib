@@ -93,6 +93,8 @@ public final class UiOpener {
     private record MenuState(UIStateImpl state, boolean personal) implements MenuPage {
         @Override public String id() { return state.instanceId(); }
 
+        @Override public boolean zoomable() { return state.isZoomable(); }
+
         @Override public void value(String key, @Nullable Object value) { state.set(key, value); }
 
         @Override public boolean isValidFor(ServerPlayer player) { return !state.isClosed() && state.canAct(player); }
@@ -114,11 +116,13 @@ public final class UiOpener {
      * @param unnamed ID を付けなかったときの、その人だけの UI の名前
      */
     private static @Nullable Ready ready(ServerPlayer player, Ui ui, String unnamed) {
-        return switch (ui) {
+        Ready page = switch (ui) {
             case Ui.Template t -> new Ready((UIStateImpl) templateState(t), false, false, 0, 0);
             case Ui.Datapack d -> datapack(player, d, unnamed);
             case Ui.Html h -> page(player, h.sessionId(), unnamed, h.html(), null, h.width(), h.height());
         };
+        if (page != null) page.state().setZoomable(ui.zoomable());
+        return page;
     }
 
     private static @Nullable Ready datapack(ServerPlayer player, Ui.Datapack ui, String unnamed) {

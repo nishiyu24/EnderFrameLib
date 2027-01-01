@@ -123,7 +123,7 @@ final class MenuCheck {
         until(() -> carried().getCount() == 3, 2000);
         click(at(slot(0)));
         until(() -> first.getItem(0).getCount() == 3, 2000);
-        onServer(player -> EnderFrameAPI.get().open(player, Ui.html(BAG.formatted("second")), PageMenu.create().slots(second).giveBack(second).size(176, 150)));
+        onServer(player -> EnderFrameAPI.get().open(player, Ui.html(BAG.formatted("second")).allowZoom(), PageMenu.create().slots(second).giveBack(second).size(176, 150)));
         say(until(() -> "second".equals(text("#who")), 5000) && closed.get() == 1 && first.isEmpty() && total("gravel") == 3,
                 "開いたまま別のページを開くと、前のページが閉じてアイテムが戻る（%s、閉じた回数 %d、砂利 %d）", text("#who"), closed.get(), total("gravel"));
         lined(39, 1, 176, 150);

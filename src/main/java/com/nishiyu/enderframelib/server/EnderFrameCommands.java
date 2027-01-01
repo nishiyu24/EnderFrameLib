@@ -326,7 +326,7 @@ public class EnderFrameCommands {
     }
 
     static int openDatapackUi(CommandSourceStack source, Collection<ServerPlayer> targets, ResourceLocation uiId, String customSessionId, int w, int h) {
-        int shown = show(source, targets, new Ui.Datapack(uiId.toString(), w, h, customSessionId), null, UiPlacement.SCREEN);
+        int shown = show(source, targets, new Ui.Datapack(uiId.toString(), w, h, customSessionId, false), null, UiPlacement.SCREEN);
         if (shown < 0) return 0;
         Replies.tell(source, "ui.opened", uiId, shown);
         return shown;
@@ -339,14 +339,14 @@ public class EnderFrameCommands {
     }
 
     static int setPlayerHud(CommandSourceStack source, Collection<ServerPlayer> targets, ResourceLocation uiId, String customSessionId) {
-        int shown = show(source, targets, new Ui.Datapack(uiId.toString(), HUD_WIDTH, HUD_HEIGHT, customSessionId), UiOpener.nameOf("hud_", uiId), UiPlacement.HUD);
+        int shown = show(source, targets, new Ui.Datapack(uiId.toString(), HUD_WIDTH, HUD_HEIGHT, customSessionId, false), UiOpener.nameOf("hud_", uiId), UiPlacement.HUD);
         if (shown < 0) return 0;
         Replies.done(source, "hud.set", uiId, shown);
         return shown;
     }
 
     private static int notice(CommandSourceStack source, Collection<ServerPlayer> targets, ResourceLocation uiId, int seconds) {
-        Ui.Datapack ui = new Ui.Datapack(uiId.toString(), HUD_WIDTH, HUD_HEIGHT, null);
+        Ui.Datapack ui = new Ui.Datapack(uiId.toString(), HUD_WIDTH, HUD_HEIGHT, null, false);
         int shown = 0;
         for (ServerPlayer player : targets) if (UiOpener.showHud(player, ui, UiOpener.UNNAMED_NOTICE, HudOptions.notice(seconds)) != null) shown++;
         Replies.done(source, "hud.notice", uiId, seconds, shown);

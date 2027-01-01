@@ -49,7 +49,7 @@ public final class FromServer {
     }
 
     public static void send(PageContent page, String id, CompoundTag values, UiPlacement placement, int width, int height) {
-        CLIENT.openUi(new OpenUiS2CPacket(page, id, 1, KeyTable.EMPTY, values, placement, width, height, ++sync));
+        CLIENT.openUi(new OpenUiS2CPacket(page, id, 1, KeyTable.EMPTY, values, placement, width, height, false, ++sync));
     }
 
     public static void change(String id, CompoundTag changed, String... removed) {

@@ -12,9 +12,10 @@ import org.jetbrains.annotations.NotNull;
  *
  * @param containerId メニューの番号（Minecraft が、中身のパケットと押した枠の知らせに添える）
  * @param width       ページの大きさ（CSS px）
+ * @param zoomable    プレイヤーがページを拡大・縮小できるか
  * @param menu        クライアントの側のメニュー（{@link PageMenu#forClient}。1 人で遊ぶワールドではバイトにせずに渡るので、サーバーの物を入れない）
  */
-public record OpenMenuS2CPacket(int containerId, String sessionId, int width, int height, PageMenu menu) implements CustomPacketPayload {
+public record OpenMenuS2CPacket(int containerId, String sessionId, int width, int height, boolean zoomable, PageMenu menu) implements CustomPacketPayload {
 
     public static final Type<OpenMenuS2CPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("enderframelib", "open_menu"));
 
@@ -22,7 +23,7 @@ public record OpenMenuS2CPacket(int containerId, String sessionId, int width, in
             (buf, packet) -> packet.write(buf), OpenMenuS2CPacket::read);
 
     private static OpenMenuS2CPacket read(RegistryFriendlyByteBuf buf) {
-        return new OpenMenuS2CPacket(buf.readVarInt(), buf.readUtf(256), buf.readVarInt(), buf.readVarInt(), PageMenu.read(buf));
+        return new OpenMenuS2CPacket(buf.readVarInt(), buf.readUtf(256), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), PageMenu.read(buf));
     }
 
     private void write(RegistryFriendlyByteBuf buf) {
@@ -30,6 +31,7 @@ public record OpenMenuS2CPacket(int containerId, String sessionId, int width, in
         buf.writeUtf(sessionId, 256);
         buf.writeVarInt(width);
         buf.writeVarInt(height);
+        buf.writeBoolean(zoomable);
         menu.write(buf);
     }
 

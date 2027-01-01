@@ -152,10 +152,14 @@ id changes and <code>discardSurface(blockEntity)</code> when the screen goes awa
 <p>A UI shipped in a datapack at <code>data/mymod/enderframe_ui/menu.html</code>:</p>
 <pre><code class="language-java">EnderFrameAPI.get().open(player, Ui.datapack(&quot;mymod:menu&quot;).size(320, 200));
 </code></pre>
-<p>Players can zoom a screen like a page in a browser: Ctrl and the wheel, and Ctrl+0 to go back. Each page keeps its own zoom, also after
-the game is closed. A page that fills the window is laid out again with fewer or more CSS pixels; a page of a fixed size only gets smaller. Your page
-comes first: when it cancels the event (<code>preventDefault()</code>) or has an <code>onwheel</code> there, nothing is zoomed. Overlays, screens in the
-world, and pages inside other screens are not zoomed.</p>
+<p>A page keeps the size that you gave it. If players may zoom it like a page in a browser, allow it:</p>
+<pre><code class="language-java">EnderFrameAPI.get().open(player, Ui.template(&quot;mymod:map&quot;).instance(&quot;main&quot;).allowZoom());
+</code></pre>
+<p>Then Ctrl and the wheel zoom the page, and Ctrl+0 goes back. In a screen class of your own, call <code>allowZoom()</code> in the constructor;
+in KubeJS, write <code>zoom: true</code>. Each page keeps its own zoom, also after the game is closed. A page that fills the window is laid out again with
+fewer or more CSS pixels; a page of a fixed size only gets smaller. Your page comes first: when it cancels the event (<code>preventDefault()</code>) or has
+an <code>onwheel</code> there, nothing is zoomed. Overlays, screens in the world, and pages inside other screens are never zoomed. Players can turn the zoom
+off for all pages in the settings (Zoom with Ctrl + Wheel).</p>
 <p>A persistent HUD overlay:</p>
 <pre><code class="language-java">EnderFrameAPI.get().hud(player, Ui.html(hudHtml));
 EnderFrameAPI.get().clearHud(player);

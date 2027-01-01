@@ -23,7 +23,7 @@ final class ZoomGestures {
     /** エンジンが 1 目盛りを動かす量（CSS px。公開の値は無い。替わると {@code ScreenZoomTest} が落ちる）。 */
     private static final double NOTCH = 40;
 
-    /** 拡大・縮小する相手（Minecraft のスレッドで呼ぶ。1 なら大きく、-1 なら小さく、0 なら元へ）。画面まるごとのページでなければ null。 */
+    /** 拡大・縮小する相手（Minecraft のスレッドで呼ぶ。1 なら大きく、-1 なら小さく、0 なら元へ）。作り手が許していないか、プレイヤーが設定で切っていれば null。 */
     private final Supplier<@Nullable IntConsumer> page;
     /** 1 目盛りに満たない分（細かく送るタッチパッド）。 */
     private double turned;

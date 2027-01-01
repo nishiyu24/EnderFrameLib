@@ -43,6 +43,7 @@ import net.minecraft.nbt.CompoundTag;
 
 import java.util.List;
 import java.util.Map;
+import org.jetbrains.annotations.Nullable;
 
 /** サーバーから届いたパケットを、セッション・画面・HUD・面へ渡す（Minecraft のスレッド。EF8-3）。 */
 public final class ServerPackets implements ClientReceiver {
@@ -72,7 +73,7 @@ public final class ServerPackets implements ClientReceiver {
         if (packet.placement() == UiPlacement.HUD) HudList.show(id, HudOptions.DEFAULT);
         session.post(() -> {
             session.sync().show(packet, template);
-            if (packet.placement() == UiPlacement.SCREEN) ClientLogicThreads.toGame(() -> openScreen(id, packet.width(), packet.height()));
+            if (packet.placement() == UiPlacement.SCREEN) ClientLogicThreads.toGame(() -> openScreen(id, packet.width(), packet.height(), packet.zoomable()));
         });
     }
 
@@ -83,22 +84,30 @@ public final class ServerPackets implements ClientReceiver {
         if (mc.player == null) return;
         PageContainerMenu menu = PageContainerMenu.onClient(packet, mc.player.getInventory());
         mc.player.containerMenu = menu;
-        mc.setScreen(new PageMenuScreen(menu, mc.player.getInventory(), packet.menu().title()));
+        PageMenuScreen screen = new PageMenuScreen(menu, mc.player.getInventory(), packet.menu().title());
+        if (packet.zoomable()) screen.support().allowZoom();
+        mc.setScreen(screen);
     }
 
     /** これから映す所でのページの大きさ（中身だけのページは、ワールドの面が頼んだもの）。 */
     private static PageSize firstSize(OpenUiS2CPacket packet) {
         return switch (packet.placement()) {
-            case SCREEN -> ScreenPage.firstSize(packet.width(), packet.height(), false, packet.page().isTemplate() ? PackPages.file(packet.page().templateId()) : packet.page().at());
+            case SCREEN -> ScreenPage.firstSize(packet.width(), packet.height(), false, zoomFile(packet));
             case HUD -> WebHudRenderer.pageSize();
             case SURFACE, CONTENT -> MinecraftHostSurface.pageSize(packet.width(), packet.height(), PageRequests.asker(packet.instanceId()));
         };
     }
 
-    private static void openScreen(String id, int width, int height) {
+    /** 拡大率を覚える、ページのファイル。作り手が拡大・縮小を許していなければ null。 */
+    private static @Nullable String zoomFile(OpenUiS2CPacket packet) {
+        if (!packet.zoomable()) return null;
+        return packet.page().isTemplate() ? PackPages.file(packet.page().templateId()) : packet.page().at();
+    }
+
+    private static void openScreen(String id, int width, int height, boolean zoomable) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || shows(mc, id)) return;
-        mc.setScreen(new UiScreen(id, width, height, null));
+        mc.setScreen(new UiScreen(id, width, height, null, zoomable));
     }
 
     /** 前面の画面が {@code id} の UI か。 */

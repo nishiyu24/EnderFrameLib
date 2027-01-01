@@ -213,7 +213,7 @@ class OwnPageTest {
     void closingTheScreen() {
         file("<p>1</p>");
         page.openHud(HudOptions.DEFAULT);
-        UiScreen screen = new UiScreen(ID, 0, 0, null);
+        UiScreen screen = new UiScreen(ID, 0, 0, null, false);
         screen.support().load(false);
         screen.support().close();
         assertFalse(page.isClosed(), "HUD に出ている");

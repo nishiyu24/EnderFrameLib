@@ -79,7 +79,7 @@ ServerEvents.commandRegistry(event =&gt; {
 <div class="table"><table><thead><tr><th>Written</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>&#x27;mypack:shop&#x27;</code></td><td>The file <code>kubejs/data/mypack/enderframe_ui/shop.html</code>. A page of a mod or a resource pack works too.</td></tr>
 <tr><td><code>&#x27;&lt;p&gt;Hello {{name}}&lt;/p&gt;&#x27;</code></td><td>HTML, when the text starts with <code>&lt;</code>.</td></tr>
-<tr><td><code>{ page: &#x27;mypack:shop&#x27;, width: 300, height: 200 }</code></td><td>With a size in pixels. Without a size, a screen fills the window. <code>html: &#x27;&lt;p&gt;…&lt;/p&gt;&#x27;</code> can stand in place of <code>page</code>.</td></tr>
+<tr><td><code>{ page: &#x27;mypack:shop&#x27;, width: 300, height: 200 }</code></td><td>With a size in pixels. Without a size, a screen fills the window. <code>html: &#x27;&lt;p&gt;…&lt;/p&gt;&#x27;</code> can stand in place of <code>page</code>. With <code>zoom: true</code> the player can zoom the page with Ctrl and the wheel; without it the page keeps its size.</td></tr>
 <tr><td><code>{ page: &#x27;mypack:board&#x27;, id: &#x27;lobby&#x27; }</code></td><td>With an id, everyone who opens it sees the same page with the same values. Without an id, each player has a page of their own.</td></tr>
 </tbody></table></div>
 <p><code>EnderFrame.open</code> and the other methods answer the page. What you set is sent at the end of the tick, and only what changed:</p>

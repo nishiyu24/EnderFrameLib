@@ -24,7 +24,7 @@ public final class ScreenHold {
 
     private volatile @Nullable IntConsumer zoom;
 
-    /** この画面のページを、プレイヤーが拡大・縮小できる（EF14-4。画面の一部に置いたページは、できない）。 */
+    /** この画面のページを、プレイヤーが拡大・縮小できる（EF14-4。作り手が許したページだけ）。 */
     public void onZoom(IntConsumer zoom) { this.zoom = zoom; }
 
     /** 拡大・縮小を受ける側（{@link ZoomGestures}。できないページなら null）。 */

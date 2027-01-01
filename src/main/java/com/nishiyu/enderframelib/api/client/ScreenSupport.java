@@ -56,6 +56,9 @@ public interface ScreenSupport {
 
     void setMarginRatio(float ratio);
 
+    /** Lets the player zoom the page. Without this it keeps its size. A page on a part of a screen is never zoomed. */
+    void allowZoom();
+
     /** Whether the page fills the window without a margin, so that nothing behind it can be seen. */
     boolean coversScreen();
 

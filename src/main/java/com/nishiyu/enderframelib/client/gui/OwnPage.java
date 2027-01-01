@@ -68,6 +68,7 @@ public final class OwnPage {
     private @Nullable String template;
     private String html = "";
     private int width, height;
+    private boolean zoomable;
     /** 出ていない間も残すか。 */
     private boolean kept;
     private boolean closed;
@@ -90,6 +91,9 @@ public final class OwnPage {
         SessionContext session = session();
         if (session != null && !same) load(session);
     }
+
+    /** 画面として出したとき、プレイヤーが拡大・縮小できるか（初めはできない）。次に出すときから。 */
+    public void zoomable(boolean zoomable) { this.zoomable = zoomable; }
 
     /** 映すものを HTML に替える。大きさと値は残る。 */
     public void show(String html) { show(null, html, width, height); }
@@ -140,9 +144,9 @@ public final class OwnPage {
     /** 画面として出す。 */
     public void openScreen() {
         if (closed) return;
-        opened(() -> ScreenPage.firstSize(width, height, false, template != null ? PackPages.file(template) : null));
+        opened(() -> ScreenPage.firstSize(width, height, false, zoomable && template != null ? PackPages.file(template) : null));
         Minecraft mc = Minecraft.getInstance();
-        if (mc != null && !(mc.screen instanceof UiScreen shown && shown.getWebSessionId().equals(sessionId))) mc.setScreen(new UiScreen(sessionId, width, height, null));
+        if (mc != null && !(mc.screen instanceof UiScreen shown && shown.getWebSessionId().equals(sessionId))) mc.setScreen(new UiScreen(sessionId, width, height, null, zoomable));
     }
 
     /** HUD として出す。時間で消すものは、消えるときに閉じる（{@link #keep} していなければ）。 */
