@@ -17,6 +17,9 @@ import java.util.List;
  * <p>Players near a screen may see and use its page. If the block entity saves which page it shows, return {@code true} from
  * {@code onlyOpCanSetNbt()}: a player in creative mode can write any data on an item, and would otherwise place a screen with the page of someone
  * else. {@link com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity} does this.</p>
+ *
+ * <p>The server asks a screen each time its chunk is sent to a player. If a method here throws then, only that screen is not shown. The
+ * exception is logged once for each class.</p>
  */
 @ApiStatus.AvailableSince("1.1")
 public interface WebScreenBlockEntity {
@@ -87,7 +90,8 @@ public interface WebScreenBlockEntity {
     /**
      * Called on the server each time the {@link com.nishiyu.enderframelib.api.state.UIState} of this block
      * entity is created: the first time it is needed after the block is placed or its chunk is loaded.
-     * Restore saved values and register {@code onAction} handlers here.
+     * Restore saved values and register {@code onAction} handlers here. If this throws, the screen shows the values it has but takes no
+     * actions, because who may use it was perhaps not set yet.
      */
     default void onStateCreated(com.nishiyu.enderframelib.api.state.UIState state) {
     }

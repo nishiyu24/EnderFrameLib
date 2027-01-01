@@ -89,6 +89,10 @@ Mixin を足したら、26 の一覧（`src/mc/26/resources/enderframelib.mixins
 - **イベントの受け手は起動の型から登録する。** クライアントは `client/boot/EnderFrameClientInit`、共通は `EnderFrameLib` から 1 度呼び、
   `ServerEvents`・`ClientEvents` を渡す。型の初期化（`static { }`）で登録すると、最初に触った所で時期が決まり、失敗しても気付かない
   （`ModHealthRatchetTest`）。
+- **ほかの MOD の関数と、上書きされたメソッドは、例外を投げるものとして呼ぶ。** サーバーの tick とクライアントの描画から呼ぶ所で 1 つ抜けると、ゲームが落ちる
+  （EF1-17・EF1-18）。`RuntimeException | LinkageError` をその場で受け止め、条件なら偽（`ModCode.holds`）、ブロックやエンティティならそれだけを飛ばす
+  （`ModCode.failed`）。記録は型と所ごとに 1 度だけで、文に「失敗した物」と「代わりにどうしたか」を書く。1 つのページの失敗は `PageProblems` にも載せる。
+  だれが使ってよいかを決めるコードが失敗したら、使わせない方に倒す。
 - **テストのパッケージは本体に合わせる。** `src/test/java` に本体の無いパッケージを作らない（`ArchitectureTest`）。作業ディレクトリは
   リポジトリ直下で、パスは `src/...` と書く。試験の補助は MOD の中に持つ。
 - Minecraft の型にも MOD の登録にも触れないテストは、エンジンの側に置く。
@@ -165,7 +169,7 @@ Mixin を足したら、26 の一覧（`src/mc/26/resources/enderframelib.mixins
   データ（`block_entity_data`）を受け入れるのは、クリエイティブの OP が置いたときだけ（`EnderScreenBlockEntity#onlyOpCanSetNbt`。26.x はブロックエンティティの
   種類に聞くので `ScreenDataMixin`。EF1-16）。
 - **クライアントも、アイテムのデータを信用しない。** 頭に着けたアイテムと描くアイテムは毎フレーム読むので、例外を 1 つ通すとゲームが落ち、着けている
-  間は入り直しても落ちる（EF1-17）。読むのは `SessionId` だけ（`ItemSessions`）。ほかの MOD が足した関数の例外は、その場で受け止めて 1 度だけ記録する。
+  間は入り直しても落ちる（EF1-17）。読むのは `SessionId` だけ（`ItemSessions`）。
 - **サーバーへ送る前に、書ける長さかを確かめる**（`RequestUiC2SPacket#fits`・`UiActionC2SPacket#fits`。見るのは `ServerLink#send`）。書けないものを書くと、
   例外で接続が切れる。
 - **テンプレートの状態は、サーバーが見せた閲覧者だけのもの。** ID を言い当てても、見ることも操作もできない。操作（`UiActionC2SPacket`）は、

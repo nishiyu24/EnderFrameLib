@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.nishiyu.enderframelib.ModCode;
 import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.SessionContext;
@@ -13,6 +14,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -131,17 +133,21 @@ public class WebItemRendererHelper {
         MAP_OVERLAYS.add(new MapOverlay(predicate, spec));
     }
 
+    /** 地図 {@code stack} に重ねる面の置き方（無ければ null）。 */
+    static @Nullable ItemSurfaceSpec mapSurface(ItemStack stack) {
+        for (MapOverlay overlay : MAP_OVERLAYS) {
+            if (ModCode.holds(overlay.predicate(), stack, "the map condition", "no page is drawn on the maps it fails for")) return overlay.spec();
+        }
+        return null;
+    }
+
     /**
      * 一人称で開いた地図の上に、登録された面を重ねる。{@code ItemInHandRenderer.renderMap} の末尾から呼ばれる。
      * その時点の座標系は地図の 1px が 1 単位（左上が原点、x 右・y 下、0..128）で、手前は -z。
      * 面の置き方は {@link ItemSurfaceSpec} のとおり（地図の幅を 1 としたアイテム空間で解釈する）。
      */
     public static void renderWebOnMap(ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        if (MAP_OVERLAYS.isEmpty()) return;
-        ItemSurfaceSpec spec = null;
-        for (MapOverlay overlay : MAP_OVERLAYS) {
-            if (overlay.predicate().test(stack)) { spec = overlay.spec(); break; }
-        }
+        ItemSurfaceSpec spec = mapSurface(stack);
         if (spec == null) return;
 
         String sessionId = ItemSessions.sessionOf(stack);

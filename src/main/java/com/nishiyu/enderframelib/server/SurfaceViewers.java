@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.ModCode;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.state.UIState;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * テンプレートで動くワールド内の面（{@link WebScreenBlockEntity#getTemplateId()} を返すブロックエンティティ）の閲覧者管理。
@@ -46,11 +48,26 @@ final class SurfaceViewers {
 
     /** チャンクがプレイヤーに送られた。中の面を見せる。 */
     static void onChunkSent(ServerPlayer player, LevelChunk chunk) {
-        for (BlockEntity be : List.copyOf(chunk.getBlockEntities().values())) { // 整えると、ブロックの状態が変わることがある
+        eachScreen(chunk, be -> {
             if (be instanceof EnderScreenBlockEntity screen) screen.settle();
             PlacedScreens.refresh(be);
             makePage(be);
             showTo(player, be);
+        });
+    }
+
+    /**
+     * {@code chunk} の中の画面ごとに {@code work} をする。ほかの MOD の上書きが例外を投げたら、その画面だけを飛ばす: チャンクを送る途中から抜けると、
+     * サーバーが落ちる（EF1-18）。
+     */
+    private static void eachScreen(LevelChunk chunk, Consumer<BlockEntity> work) {
+        for (BlockEntity be : List.copyOf(chunk.getBlockEntities().values())) { // 整えると、ブロックの状態が変わることがある
+            if (!(be instanceof WebScreenBlockEntity)) continue;
+            try {
+                work.accept(be);
+            } catch (RuntimeException | LinkageError e) {
+                ModCode.failed(be, "the screen", "it is not shown", e);
+            }
         }
     }
 
@@ -65,11 +82,10 @@ final class SurfaceViewers {
     static void onChunkUnwatched(ServerPlayer player, ServerLevel level, ChunkPos pos) {
         LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
         if (chunk == null) return;
-        for (BlockEntity be : chunk.getBlockEntities().values()) {
-            if (surfaceOf(be) == null) continue;
-            UIState state = UIStateManager.findState(Ui.Template.blockInstanceId(be));
+        eachScreen(chunk, be -> {
+            UIState state = surfaceOf(be) == null ? null : UIStateManager.findState(Ui.Template.blockInstanceId(be));
             if (state != null) state.hideFrom(player);
-        }
+        });
     }
 
     private static void showTo(ServerPlayer player, BlockEntity be) {

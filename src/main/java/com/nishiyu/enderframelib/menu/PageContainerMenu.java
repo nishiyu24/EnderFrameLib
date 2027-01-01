@@ -101,17 +101,30 @@ public final class PageContainerMenu extends AbstractContainerMenu {
         menu.values().forEach((key, value) -> {
             try {
                 page.value(key, value.get());
-            } catch (RuntimeException e) {
-                if (failed.add(key)) EnderFrameLib.LOGGER.error("[EnderFrameLib] the value '{}' of the menu '{}' cannot be read (reported once)", key, sessionId, e);
+            } catch (RuntimeException | LinkageError e) {
+                report("the value '" + key + "' cannot be read", e);
             }
         });
     }
 
+    /** ほかの MOD の関数の失敗を、このメニューで 1 度だけ記録する（tick ごとに呼ぶので、毎回は出さない）。 */
+    private void report(String what, Throwable error) {
+        if (failed.add(what)) EnderFrameLib.LOGGER.error("[EnderFrameLib] the menu '{}': {} (reported once)", sessionId, what, error);
+    }
+
     // ------------------------------------------------------------------ 開いていてよいか
 
+    /** サーバーは、tick ごとと、枠を押されるたびに聞く。例外を投げた条件は、真でないとする（EF1-18）。 */
     @Override
     public boolean stillValid(@NotNull Player player) {
-        return page == null || player instanceof ServerPlayer by && page.isValidFor(by) && menu.isValidFor(by);
+        if (page == null) return true;
+        if (!(player instanceof ServerPlayer by)) return false;
+        try {
+            return page.isValidFor(by) && menu.isValidFor(by);
+        } catch (RuntimeException | LinkageError e) {
+            report("a validWhile condition or a container failed, so the menu is closed", e);
+            return false;
+        }
     }
 
     /** 枠の外（-999）のほかは、ある枠の番号だけ。Minecraft は、ほかの負の番号も通し、アイテムを動かす途中で例外になる。 */
@@ -140,7 +153,7 @@ public final class PageContainerMenu extends AbstractContainerMenu {
         if (page == null || skipped) return;
         try {
             menu.closed(by);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {
             EnderFrameLib.LOGGER.error("[EnderFrameLib] the onClose handler of the menu '{}' failed", sessionId, e);
         }
     }

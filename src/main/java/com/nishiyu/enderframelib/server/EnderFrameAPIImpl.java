@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.server;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.nishiyu.enderframelib.ModCode;
 import com.nishiyu.enderframelib.api.HudOptions;
 import com.nishiyu.enderframelib.command.AddedCommands;
 import com.nishiyu.enderframelib.command.CommandSide;
@@ -139,6 +140,11 @@ final class EnderFrameAPIImpl implements EnderFrameAPI {
     public void surfaceLoaded(@NotNull BlockEntity be) {
         SurfaceViewers.makePage(be);
         SurfaceViewers.show(be);
+    }
+
+    @Override
+    public void screenFailed(@NotNull BlockEntity be, String method, Throwable error) {
+        ModCode.failed(be, method, "the screen shows what was ready", error);
     }
 
     @Override

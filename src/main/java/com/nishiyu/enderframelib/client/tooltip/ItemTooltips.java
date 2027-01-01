@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.tooltip;
 
 import com.mojang.datafixers.util.Either;
+import com.nishiyu.enderframelib.ModCode;
 import com.nishiyu.enderframelib.api.client.TooltipPage;
 import com.nishiyu.enderframelib.client.ClientFrameClock;
 import com.nishiyu.enderframelib.client.PageSize;
@@ -26,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -82,7 +84,20 @@ public final class ItemTooltips {
         if (fitting.isEmpty()) return;
         List<FormattedText> texts = rows.stream().flatMap(row -> row.left().stream()).toList();
         int at = Math.min(1, rows.size()); // 名前の下
-        for (TooltipPage page : fitting) rows.add(at++, Either.right(TipContent.of(page, stack, texts)));
+        for (TipContent content : contents(fitting, page -> TipContent.of(page, stack, texts))) rows.add(at++, Either.right(content));
+    }
+
+    /** {@code fitting} の中身。値を作れなかったページは入れない（Minecraft のツールチップが残る）。 */
+    static List<TipContent> contents(List<TooltipPage> fitting, Function<TooltipPage, TipContent> make) {
+        List<TipContent> made = new ArrayList<>();
+        for (TooltipPage page : fitting) {
+            try {
+                made.add(make.apply(page));
+            } catch (RuntimeException | LinkageError e) {
+                ModCode.failed(page.values(), "the values for the tooltip page '" + page.templateId() + "'", "the page is not shown for the items it fails for", e);
+            }
+        }
+        return made;
     }
 
     /** {@code stack} に出すページ: 丸ごとのページがあれば、最後に登録したもの 1 つ。無ければ、中に足すページの全て。 */
@@ -90,7 +105,7 @@ public final class ItemTooltips {
         TooltipPage whole = null;
         List<TooltipPage> within = new ArrayList<>();
         for (Entry entry : order) {
-            if (!entry.items.test(stack)) continue;
+            if (!ModCode.holds(entry.items, stack, "the tooltip condition", "the page is not shown for the items it fails for")) continue;
             if (entry.page.whole()) whole = entry.page;
             else within.add(entry.page);
         }

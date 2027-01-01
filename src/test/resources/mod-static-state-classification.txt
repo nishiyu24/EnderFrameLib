@@ -2,6 +2,7 @@
 # 鍵 | 分類 | 理由。鍵は com/nishiyu/enderframelib/ からの相対パス#欄。型で安全な欄（volatile・Atomic・Concurrent* ほか）も載せる。
 # 分類: IMMUTABLE_TABLE / PURE_MEMO / PROCESS_RESOURCE / HOST_CONFIG / GAME_REGISTRY / CLIENT_STATE / SERVER_STATE / DIAGNOSTIC / TEST_SUPPORT / PENDING（要対処。0 でなければならない）。
 # 面・セッションの描画の側の状態（前のフレームの値・汚れの印）はここに置かず、面（MinecraftHostSurface.Surface）とセッション（SessionContext）の欄にする（M3f-9a で 4 つ直した）
+ModCode.java#TOLD | DIAGNOSTIC | ほかの MOD の関数の失敗を、もう記録した所と型の名前（フレームごとの失敗で、ログを埋めない。EF1-18）
 api/EnderFrameAPI.java#INSTANCE | HOST_CONFIG | 公開 API の実体（起動で 1 度結ぶ）
 api/EnderFrameClientAPI.java#INSTANCE | HOST_CONFIG | クライアントの公開 API の実体（起動で 1 度結ぶ）
 api/config/EnderConfigManager.java#CONFIGS | PROCESS_RESOURCE | 登録された設定ファイルの目録（MOD・アプリが起動のときに登録する、プロセスに 1 つの設定ファイルのコピー）
@@ -81,8 +82,7 @@ server/HologramRegistry.java#ACTIVE | SERVER_STATE | サーバーのホログラ
 server/HologramRegistry.java#COMMAND_REMOVAL_LISTENERS | HOST_CONFIG | ほかの MOD が登録した受け手
 server/PlayerRateLimiter.java#RATE_LIMITS | SERVER_STATE | プレイヤーごとの送信の間隔
 server/ServerPubSubManager.java#ACCESS_CHECKS | HOST_CONFIG | ほかの MOD が登録した購読の許可
-server/ServerPubSubManager.java#channelData | SERVER_STATE | 購読の流れの値
-server/ServerPubSubManager.java#channelLastPublish | SERVER_STATE | 購読の流れを最後に出した時刻
+server/ServerPubSubManager.java#channels | SERVER_STATE | 購読の流れの値と、最後に出した時刻
 server/ServerPubSubManager.java#subscribers | SERVER_STATE | 購読しているプレイヤー
 server/ServerTargetSyncHandler.java#ALLOWED_ROOTS | HOST_CONFIG | 同期を許す根
 server/ServerTargetSyncHandler.java#PLAYER_ALLOWED_ROOTS | HOST_CONFIG | プレイヤーの同期を許す根

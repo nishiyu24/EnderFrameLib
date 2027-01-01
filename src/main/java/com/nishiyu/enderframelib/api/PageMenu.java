@@ -139,7 +139,10 @@ public final class PageMenu {
         return validWhile(player -> Container.stillValidBlockEntity(block, player));
     }
 
-    /** Closes the menu when the answer is false. Asked in every tick and before every click. */
+    /**
+     * Closes the menu when the answer is false. Asked in every tick and before every click. A condition that throws is false, and the
+     * exception is logged once for the menu.
+     */
     public PageMenu validWhile(@NotNull Predicate<ServerPlayer> condition) {
         conditions.add(Objects.requireNonNull(condition, "condition cannot be null"));
         return this;

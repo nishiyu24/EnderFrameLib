@@ -240,7 +240,7 @@ Surfaces.tooltip(&quot;mymod:tools&quot;, stack -&gt; stack.is(ItemTags.PICKAXES
 </code></pre>
 <ul>
 <li><code>{{item}}</code> (for <code>item:{{item}}</code>, with enchantments and damage), <code>{{id}}</code> (<code>minecraft:diamond_pickaxe</code>),
-<code>{{count}}</code>, <code>{{name}}</code> and <code>{{color}}</code> (the color of the name) are always there. Add your own with <code>withValues</code>. It runs in every frame, so it must be fast.</li>
+<code>{{count}}</code>, <code>{{name}}</code> and <code>{{color}}</code> (the color of the name) are always there. Add your own with <code>withValues</code>. It runs in every frame, so it must be fast. When it or the condition throws, the page is not shown for that item, and the exception is logged once.</li>
 <li>A whole page also gets the lines that Minecraft and other mods show: the first line in <code>id="name"</code>, the others as a
 <code>&lt;div&gt;</code> each in <code>id="lines"</code>, with their colors, bold and italic. Pictures, such as the contents of a bundle, cannot be
 passed on: do not choose those items for a whole page.</li>

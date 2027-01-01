@@ -161,7 +161,7 @@ public class UIStateImpl implements UIState {
 
     /**
      * 閲覧者からのアクションを今受け付けてよいか。持ち主のブロックエンティティがあれば、
-     * 生存・同じディメンション・操作距離内を確かめ、続けて {@link #setAccessValidator} の述語を確かめる。
+     * 生存・同じディメンション・操作距離内を確かめ、続けて {@link #setAccessValidator} の述語を確かめる。例外を投げた述語は、断ったものとする（EF1-18）。
      */
     public boolean canAct(@NotNull ServerPlayer player) {
         WeakReference<BlockEntity> ref = owner;
@@ -171,7 +171,12 @@ public class UIStateImpl implements UIState {
             if (!ScreenReach.within(player, be.getLevel(), be.getBlockPos(), ScreenReach.interact())) return false;
         }
         Predicate<ServerPlayer> validator = accessValidator;
-        return validator == null || validator.test(player);
+        try {
+            return validator == null || validator.test(player);
+        } catch (RuntimeException | LinkageError e) {
+            if (problems.failed("setAccessValidator", e)) EnderFrameLib.LOGGER.error("[EnderFrameLib] UI '{}': the access validator failed, so the player is refused (logged once)", instanceId, e);
+            return false;
+        }
     }
 
     /** パケット上でこのインスタンスを指す番号。 */

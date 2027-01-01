@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.ModCode;
 import com.nishiyu.enderframelib.server.ServerTargetSyncHandler.NbtPathFilter;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
@@ -58,14 +59,21 @@ public final class EntityValues {
             this.entity = entity;
         }
 
+        /** ほかの MOD のエンティティが、読む途中で例外を投げたら、その値は「無い」とする（EF1-18）。 */
         Optional<String> read(String path) {
-            Optional<Tag> direct = entity instanceof LivingEntity living ? direct(living, path) : null;
-            if (direct != null) return direct.map(EntityValues::text);
-            if (nbt == null) {
-                nbt = entity.saveWithoutId(new CompoundTag());
-                saved++;
+            try {
+                Optional<Tag> direct = entity instanceof LivingEntity living ? direct(living, path) : null;
+                if (direct != null) return direct.map(EntityValues::text);
+                if (nbt == null) {
+                    nbt = new CompoundTag(); // 書き出せないエンティティを、同じ tick に何度も試さない
+                    nbt = entity.saveWithoutId(new CompoundTag());
+                    saved++;
+                }
+                return Optional.ofNullable(text(find(nbt, path)));
+            } catch (RuntimeException | LinkageError e) {
+                ModCode.failed(entity, "reading the values", "pages do not get them", e);
+                return Optional.empty();
             }
-            return Optional.ofNullable(text(find(nbt, path)));
         }
     }
 

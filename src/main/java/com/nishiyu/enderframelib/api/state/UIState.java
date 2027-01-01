@@ -292,7 +292,8 @@ public interface UIState extends AutoCloseable {
     /**
      * Sets an extra check that is run every time a viewer sends an action, before its handler runs;
      * an action from a player for whom it returns {@code false} is dropped. Use it to keep a UI usable
-     * only while the player is still in reach of whatever it controls. Closing the screen is never blocked.
+     * only while the player is still in reach of whatever it controls. Closing the screen is never blocked. A check that
+     * throws refuses the player, and the exception is logged once.
      *
      * <p>A state made for a block entity ({@code EnderFrameAPI.stateOf}) is already checked for the block
      * entity still existing and the player being in the same dimension and within range of it; this check

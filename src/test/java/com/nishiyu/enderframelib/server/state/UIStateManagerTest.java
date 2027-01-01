@@ -1,8 +1,10 @@
 package com.nishiyu.enderframelib.server.state;
 
+import com.nishiyu.enderframelib.LoggedLines;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.network.StateDeltaS2CPacket;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import com.nishiyu.enderframelib.resource.PageProblem;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
 import com.nishiyu.enderframelib.server.UiRequests;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -226,6 +228,34 @@ public class UIStateManagerTest {
         state.addViewer(alice);
         assertTrue(act(alice, "block:10,64,10", "toggle_power"));
         assertEquals(2, invoked.get());
+    }
+
+    @Test
+    @DisplayName("アクセス検証述語が例外を投げたら、断る。ほかの UI は動き続け、記録は 1 度だけで、DevTools にも出す（EF1-18）")
+    void anAccessValidatorThatFailsRefuses() {
+        ServerPlayer alice = TestServerPlayerHelper.createMockPlayer("Alice");
+        AtomicInteger invoked = new AtomicInteger();
+        UIStateImpl broken = (UIStateImpl) UIStateManager.createState("mymod:crusher", "mymod:broken"), good = (UIStateImpl) UIStateManager.createState("mymod:crusher", "mymod:good");
+        for (UIStateImpl state : List.of(broken, good)) {
+            state.setPacketSender((p, pkt) -> {});
+            state.onAction("go", (p, payload) -> invoked.incrementAndGet());
+            state.addViewer(alice);
+        }
+        broken.setAccessValidator(p -> { throw new IllegalStateException("broken validator"); });
+        List<String> logged = LoggedLines.during(() -> {
+            for (int i = 0; i < 3; i++) {
+                assertFalse(broken.canAct(alice), "アイテムの枠のあるページは、tick ごとに聞く");
+                assertFalse(act(alice, "mymod:broken", "go"));
+            }
+        });
+        assertEquals(0, invoked.get(), "判定できない人の操作は受けない");
+        assertTrue(act(alice, "mymod:good", "go"));
+        assertEquals(1, logged.size(), () -> "1 度だけ: " + logged);
+        assertTrue(logged.getFirst().contains("mymod:broken"), () -> "どの UI のものかが分かる: " + logged);
+        assertEquals(List.of("setAccessValidator"), broken.problems().list().stream().map(PageProblem::subject).toList());
+
+        broken.setAccessValidator(p -> { throw new NoSuchMethodError("built for another version"); });
+        assertFalse(act(alice, "mymod:broken", "go"));
     }
 
     @Test

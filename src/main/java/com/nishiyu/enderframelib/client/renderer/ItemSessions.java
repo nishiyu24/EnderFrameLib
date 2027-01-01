@@ -1,6 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.ModCode;
 import com.nishiyu.enderframelib.api.template.EnderScreenItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
@@ -21,51 +21,27 @@ import java.util.function.Predicate;
  * 落ちる（EF1-17）。
  */
 public final class ItemSessions {
-    /** ほかの MOD が足した関数と、その例外をもう記録したか（フレームごとに呼ぶので、2 度目からは書かない）。 */
-    private static final class Added<F> {
-        final F function;
-        private boolean told;
-
-        Added(F function) { this.function = function; }
-
-        void failed(String outcome, Throwable error) {
-            if (told) return;
-            told = true;
-            EnderFrameLib.LOGGER.error("[EnderFrameLib] {} failed; {} (logged once)", function.getClass().getName(), outcome, error);
-        }
-    }
-
-    private static final List<Added<Function<ItemStack, @Nullable String>>> FINDERS = new CopyOnWriteArrayList<>();
-    private static final List<Added<Predicate<ItemStack>>> CONDITIONS = new CopyOnWriteArrayList<>();
+    private static final List<Function<ItemStack, @Nullable String>> FINDERS = new CopyOnWriteArrayList<>();
+    private static final List<Predicate<ItemStack>> CONDITIONS = new CopyOnWriteArrayList<>();
 
     private ItemSessions() {}
 
-    public static void addFinder(Function<ItemStack, @Nullable String> finder) { add(FINDERS, finder, "finder"); }
+    public static void addFinder(Function<ItemStack, @Nullable String> finder) { FINDERS.add(Objects.requireNonNull(finder, "finder")); }
 
-    public static void removeFinder(Function<ItemStack, @Nullable String> finder) { remove(FINDERS, finder); }
+    public static void removeFinder(Function<ItemStack, @Nullable String> finder) { FINDERS.remove(finder); }
 
-    public static void addCondition(Predicate<ItemStack> condition) { add(CONDITIONS, condition, "condition"); }
+    public static void addCondition(Predicate<ItemStack> condition) { CONDITIONS.add(Objects.requireNonNull(condition, "condition")); }
 
-    public static void removeCondition(Predicate<ItemStack> condition) { remove(CONDITIONS, condition); }
-
-    private static <F> void add(List<Added<F>> list, F function, String name) { list.add(new Added<>(Objects.requireNonNull(function, name))); }
-
-    private static <F> void remove(List<Added<F>> list, F function) {
-        for (Added<F> added : list) {
-            if (!added.function.equals(function)) continue;
-            list.remove(added);
-            return;
-        }
-    }
+    public static void removeCondition(Predicate<ItemStack> condition) { CONDITIONS.remove(condition); }
 
     /** アイテムに映すセッションの ID（無ければ null）。足された探し方が先で、どれも知らなければ {@code CustomData} の {@code SessionId}。 */
     static @Nullable String sessionOf(ItemStack stack) {
-        for (Added<Function<ItemStack, @Nullable String>> finder : FINDERS) {
+        for (Function<ItemStack, @Nullable String> finder : FINDERS) {
             try {
-                String id = finder.function.apply(stack);
+                String id = finder.apply(stack);
                 if (id != null) return id.isEmpty() ? null : id;
             } catch (RuntimeException | LinkageError e) {
-                finder.failed("it is treated as a finder that does not know the item", e);
+                ModCode.failed(finder, "the item session finder", "it is skipped for the items it fails for", e);
             }
         }
         return sessionIn(customData(stack));
@@ -85,13 +61,8 @@ public final class ItemSessions {
 
     /** 足された条件が全て真か。例外を投げた条件は、真でないとする。 */
     static boolean conditionsHold(ItemStack stack) {
-        for (Added<Predicate<ItemStack>> condition : CONDITIONS) {
-            try {
-                if (!condition.function.test(stack)) return false;
-            } catch (RuntimeException | LinkageError e) {
-                condition.failed("pages are not drawn on the items it fails for", e);
-                return false;
-            }
+        for (Predicate<ItemStack> condition : CONDITIONS) {
+            if (!ModCode.holds(condition, stack, "the item condition", "pages are not drawn on the items it fails for")) return false;
         }
         return true;
     }

@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.ModCode;
 import com.nishiyu.enderframelib.config.ServerSettings;
 import com.nishiyu.enderframelib.network.EntitiesAround;
 import com.nishiyu.enderframelib.network.EntityValuesS2CPacket;
@@ -99,7 +100,13 @@ public final class EntityWatch {
         if (!(wall instanceof BlockHitResult block) || block.getType() != HitResult.Type.BLOCK) return Map.of();
         BlockEntity machine = player.level().getBlockEntity(block.getBlockPos());
         if (machine == null) return Map.of();
-        CompoundTag nbt = machine.saveWithoutMetadata(player.registryAccess()); // 読める範囲は許可の一覧が決めるので、余計な鍵を足さない方を使う
+        CompoundTag nbt;
+        try {
+            nbt = machine.saveWithoutMetadata(player.registryAccess()); // 読める範囲は許可の一覧が決めるので、余計な鍵を足さない方を使う
+        } catch (RuntimeException | LinkageError e) { // ほかの MOD のブロック（EF1-18）
+            ModCode.failed(machine, "reading the values", "pages do not get them", e);
+            return Map.of();
+        }
         Map<String, String> out = new HashMap<>();
         for (String name : target) {
             String value = NbtPathFilter.isRootAllowed(name, false) ? EntityValues.text(EntityValues.find(nbt, name)) : null;

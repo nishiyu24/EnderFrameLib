@@ -136,7 +136,7 @@
 <tr><td><code>setEntityPose(elementId, pose)</code></td><td><code>&lt;mc-entity&gt;</code> 中生物的朝向、大小以及是否活动。传入 <code>null</code> 则重新旋转。随数值一起发送和保存。</td></tr>
 <tr><td><code>addControl(control)</code><br /><code>removeControl(control)</code></td><td>让元素可以像窗口一样移动、右键打开菜单、显示提示框或选择颜色，也可以再去掉。见 <code>PageControl</code>。</td></tr>
 <tr><td><code>onAction(actionName, handler)</code></td><td>玩家点击 <code>onclick="server:名称"</code> 时执行。值为 <code>payload.getString("Value")</code>。它来自客户端，务必检查。</td></tr>
-<tr><td><code>setAccessValidator(validator)</code></td><td>每次动作之前的检查。</td></tr>
+<tr><td><code>setAccessValidator(validator)</code></td><td>每次动作之前的检查。抛出异常时拒绝该动作。</td></tr>
 <tr><td><code>dispatchAction(actionName, player, payload)</code></td><td>如同玩家点击一样执行动作的处理。</td></tr>
 <tr><td><code>loadHtml(html)</code></td><td>替换页面。相同的部分、已输入的文字和滚动位置会保留。</td></tr>
 <tr><td><code>loadFrom(html)</code></td><td>同上，以后需要页面时会再次询问。</td></tr>
@@ -204,7 +204,7 @@
 <tr><td><code>size(width, height)</code></td><td>大小。1 个 CSS 像素等于 1 个 GUI 单位。不写则为 176 × 166。</td></tr>
 <tr><td><code>title(title)</code></td><td>页面没有 <code>&lt;title&gt;</code> 时复述功能读出的名称。</td></tr>
 <tr><td><code>at(block)</code></td><td>方块消失或距离过远时关闭。</td></tr>
-<tr><td><code>validWhile(condition)</code></td><td>返回 <code>false</code> 时关闭。</td></tr>
+<tr><td><code>validWhile(condition)</code></td><td>返回 <code>false</code> 或抛出异常时关闭。</td></tr>
 <tr><td><code>giveBack(container)</code></td><td>像工作台一样，关闭时归还物品。</td></tr>
 <tr><td><code>onClose(handler)</code></td><td>关闭之后执行。</td></tr>
 </tbody>
@@ -454,7 +454,7 @@
 <tbody>
 <tr><td><code>new EnderScreenBlockEntity(type, pos, state)</code></td><td>继承它以使用自己的页面。</td></tr>
 <tr><td><code>draw(level, starts)</code></td><td>把与这些位置相连的方块变成屏幕。在此之前不显示任何内容。</td></tr>
-<tr><td><code>onScreenState(state)</code></td><td>重写它以设置初始值并注册动作。数值随方块保存。</td></tr>
+<tr><td><code>onScreenState(state)</code></td><td>重写它以设置初始值并注册动作。数值随方块保存。抛出异常时，屏幕不接受动作。</td></tr>
 <tr><td><code>onScreenFormed(width, height)</code></td><td>屏幕形状（方块数）确定时调用。</td></tr>
 <tr><td><code>screenState()</code></td><td>整个屏幕的状态。</td></tr>
 <tr><td><code>clearScreen()</code></td><td>结束屏幕。</td></tr>
@@ -496,10 +496,10 @@
 <thead><tr><th>调用</th><th>作用</th></tr></thead>
 <tbody>
 <tr><td><code>block(type)</code></td><td>绘制方块实体的屏幕。</td></tr>
-<tr><td><code>item(item, spec)</code><br /><code>item(item, spec, baseModel)</code><br /><code>item(item, spec, baseModel, drawPage)</code></td><td>在物品上绘制页面；可叠加在模型上，也可选择绘制的场合。</td></tr>
+<tr><td><code>item(item, spec)</code><br /><code>item(item, spec, baseModel)</code><br /><code>item(item, spec, baseModel, drawPage)</code></td><td>在物品上绘制页面；可叠加在模型上，也可选择绘制的场合（<code>drawPage</code>；抛出异常的场合不绘制）。</td></tr>
 <tr><td><code>map(predicate, spec)</code></td><td>在打开的地图上绘制页面。</td></tr>
 <tr><td><code>hologram(id, hologram)</code><br /><code>removeHologram(id)</code><br /><code>clearHolograms()</code></td><td>悬浮在空中的页面。</td></tr>
-<tr><td><code>tooltip(id, items, page)</code><br /><code>removeTooltip(id)</code></td><td>作为物品提示框的页面。</td></tr>
+<tr><td><code>tooltip(id, items, page)</code><br /><code>removeTooltip(id)</code></td><td>作为物品提示框的页面。条件或数值抛出异常的物品不显示。</td></tr>
 <tr><td><code>drawPage(sessionId, widthBlocks, poseStack, buffer, packedLight)</code><br /><code>drawItem(stack, context, poseStack, buffer, packedLight, spec)</code></td><td>从自己的渲染器中绘制。</td></tr>
 <tr><td><code>addItemSessionFinder(finder)</code><br /><code>removeItemSessionFinder(finder)</code></td><td>从把会话 ID 存放在自定义组件中的物品找到该 ID。抛出异常时，对该物品跳过此查找器。</td></tr>
 <tr><td><code>addItemCondition(condition)</code><br /><code>removeItemCondition(condition)</code></td><td>仅在条件为真时绘制物品上的页面。抛出异常的条件视为不为真。</td></tr>

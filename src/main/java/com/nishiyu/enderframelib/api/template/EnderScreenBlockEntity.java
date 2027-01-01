@@ -226,6 +226,8 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
      * テンプレートの状態が作られるたびに（置いた後・チャンクを読み込んだ後の最初の利用で）、master だけに呼ばれる。
      * 呼ばれる時点で、NBT に保存してあった値は戻してある。足りない値の初期化と {@code onAction} の登録をここで行う。
      * 状態の全ての値はこのブロックエンティティの NBT に保存される。
+     *
+     * <p>例外を投げると、それまでに入れた値は映るが、画面は操作を受けない（だれが使ってよいかを決める前かもしれない）。</p>
      */
     protected void onScreenState(UIState state) {
     }
@@ -243,6 +245,8 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
      *
      * <p>サーバーを起動し直した後は、画面のチャンクが初めてプレイヤーに送られるときにも呼ばれる（セッションがまだ無ければ）。画面をコピーした後も同じ。
      * 何度呼ばれてもよいように、ブロックの保存した値からページを作る。</p>
+     *
+     * <p>例外を投げても、ほかの画面とサーバーは続く。例外は、ブロックエンティティの型ごとに 1 度だけログに書く。</p>
      */
     protected void onScreenFormed(int width, int height) {
     }
@@ -250,7 +254,16 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     /** 映すセッションが無くなっているので、もう一度 {@link #onScreenFormed} を呼ぶ（以前は、起動し直すと画面が空のままになった。EF2-8）。 */
     @ApiStatus.Internal
     public final void formScreenAgain() {
-        if (level != null && !level.isClientSide && isMaster() && isActive()) onScreenFormed(getScreenWidth(), getScreenHeight());
+        if (level != null && !level.isClientSide && isMaster() && isActive()) formed(getScreenWidth(), getScreenHeight());
+    }
+
+    /** {@link #onScreenFormed} を呼ぶ。例外を投げても、一緒に組んでいるほかのブロックと、チャンクのほかの画面は続ける（EF1-18）。 */
+    private void formed(int width, int height) {
+        try {
+            onScreenFormed(width, height);
+        } catch (RuntimeException | LinkageError e) {
+            EnderFrameAPI.get().screenFailed(this, "onScreenFormed", e);
+        }
     }
 
     // ------------------------------------------------------------------
@@ -553,7 +566,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         markChangedAndSync();
         if (wasMaster && !isMaster()) refreshSurface();
         if (isMaster()) {
-            onScreenFormed(w, h);
+            formed(w, h);
             refreshSurface(); // 大きさが変わったので、テンプレートの面を見ているプレイヤーのセッションを作り直させる
         }
     }

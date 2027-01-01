@@ -74,7 +74,8 @@ public record TooltipPage(String templateId, boolean whole, int maxWidth, int ma
     /**
      * The values for the page. {@code values} is called on the Minecraft thread for every frame that shows the tooltip, so that the
      * page follows the item. It must be fast. A value is shown as its text; a {@link List} of {@code Map<String, String>} gives the
-     * rows of a {@code data-for}.
+     * rows of a {@code data-for}. If it throws, the page is not shown for the item (the rest of the tooltip is), and the exception is
+     * logged once.
      */
     public TooltipPage withValues(Function<ItemStack, Map<String, ?>> values) {
         return new TooltipPage(templateId, whole, maxWidth, maxHeight, values);

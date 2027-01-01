@@ -9,6 +9,7 @@ import com.nishiyu.enderframelib.api.RegistrationScope;
 import com.nishiyu.enderframelib.network.PubSubUpdateS2CPacket;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,10 +40,14 @@ public class ServerPubSubManager {
     private static final int MAX_CHANNELS = 256;
     private static final int MAX_ENTRIES_PER_CHANNEL = 256;
 
-    private static final Map<String, Map<String, Object>> channelData = new ConcurrentHashMap<>();
+    /** publish されたチャンネルの値と、最後に publish された時刻（上限を超えたら、古いものから追い出す）。 */
+    private static final class Channel {
+        final Map<String, Object> values = new ConcurrentHashMap<>();
+        volatile long lastPublish;
+    }
+
+    private static final Map<String, Channel> channels = new ConcurrentHashMap<>();
     private static final Map<String, Set<ServerPlayer>> subscribers = new ConcurrentHashMap<>();
-    /** publish された順。上限を超えたチャンネルを追い出すために持つ。 */
-    private static final Map<String, Long> channelLastPublish = new ConcurrentHashMap<>();
 
     /** 購読の検査と、それが続く期間。 */
     private record AccessCheck(EnderFrameAPI.SubscriptionCheck check, RegistrationScope scope) {}
@@ -78,10 +83,10 @@ public class ServerPubSubManager {
 
         subscribers.computeIfAbsent(channel, k -> new CopyOnWriteArraySet<>()).add(player);
 
-        Map<String, Object> current = channelData.get(channel);
-        if (current != null && !current.isEmpty()) {
+        Channel current = channels.get(channel);
+        if (current != null && !current.values.isEmpty()) {
             // 全状態の再生は購読が成立した本人にだけ、かつ上限付きで送る
-            ServerPacketSender.send(player, new PubSubUpdateS2CPacket(channel, true, limited(current)));
+            ServerPacketSender.send(player, new PubSubUpdateS2CPacket(channel, true, limited(current.values)));
         }
     }
 
@@ -106,8 +111,9 @@ public class ServerPubSubManager {
         if (!isValidChannel(channel) || newData == null) return;
 
         evictChannelsIfNeeded(channel);
-        Map<String, Object> current = channelData.computeIfAbsent(channel, k -> new ConcurrentHashMap<>());
-        channelLastPublish.put(channel, System.currentTimeMillis());
+        Channel published = channels.computeIfAbsent(channel, k -> new Channel());
+        published.lastPublish = System.currentTimeMillis();
+        Map<String, Object> current = published.values;
         Map<String, Object> diff = new HashMap<>();
 
         for (Map.Entry<String, Object> entry : newData.entrySet()) {
@@ -203,18 +209,16 @@ public class ServerPubSubManager {
 
     /** チャンネル数の上限。購読者が居ない、最も古い publish のチャンネルから捨てる。 */
     private static void evictChannelsIfNeeded(String incoming) {
-        if (channelData.containsKey(incoming) || channelData.size() < MAX_CHANNELS) return;
-        channelData.keySet().stream()
+        if (channels.containsKey(incoming) || channels.size() < MAX_CHANNELS) return;
+        channels.entrySet().stream()
                 .filter(c -> {
-                    Set<ServerPlayer> subs = subscribers.get(c);
+                    Set<ServerPlayer> subs = subscribers.get(c.getKey());
                     return subs == null || subs.isEmpty();
                 })
-                .min((a, b) -> Long.compare(
-                        channelLastPublish.getOrDefault(a, 0L),
-                        channelLastPublish.getOrDefault(b, 0L)))
+                .min(Comparator.comparingLong(c -> c.getValue().lastPublish))
+                .map(Map.Entry::getKey)
                 .ifPresentOrElse(oldest -> {
-                    channelData.remove(oldest);
-                    channelLastPublish.remove(oldest);
+                    channels.remove(oldest);
                     EnderFrameLib.LOGGER.debug("購読者の居ない pub/sub チャンネルを追い出しました: {}", oldest);
                 }, () -> EnderFrameLib.LOGGER.warn(
                         "pub/sub チャンネルが上限 {} に達し、全てに購読者が居るため追い出せません。", MAX_CHANNELS));
@@ -226,18 +230,17 @@ public class ServerPubSubManager {
 
     /** サーバー停止時に、サーバーごとの static 状態を捨てる（I-6）。 */
     static void clearAll() {
-        channelData.clear();
+        channels.clear();
         subscribers.clear();
-        channelLastPublish.clear();
         ACCESS_CHECKS.removeIf(c -> c.scope() == RegistrationScope.SERVER); // MOD の初期化の登録は残す（起動で 1 回しか動かない。EF1-5）
     }
 
     static int channelCount() {
-        return channelData.size();
+        return channels.size();
     }
 
     static Set<String> channelNames() {
-        return Set.copyOf(channelData.keySet());
+        return Set.copyOf(channels.keySet());
     }
 
     static int subscriberMapSize() {

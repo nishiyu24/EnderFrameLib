@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.nishiyu.enderframelib.ModCode;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.client.EnderScreenRenderer;
 import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
@@ -34,11 +35,14 @@ public final class SurfaceRegistration {
         void addTo(ClientRegistration.BlockRenderers renderers) { renderers.add(type.get(), EnderScreenRenderer::new); }
     }
 
-    private record ItemSurface(Supplier<? extends Item> item, ItemSurfaceSpec spec, @Nullable ResourceLocation baseModel, Predicate<ItemDisplayContext> drawPage) {
+    record ItemSurface(Supplier<? extends Item> item, ItemSurfaceSpec spec, @Nullable ResourceLocation baseModel, Predicate<ItemDisplayContext> drawPage) {
         void paint(ItemStack stack, ItemDisplayContext context, PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
             if (baseModel != null) renderBase(baseModel, stack, poses, buffers, light, overlay);
-            if (drawPage.test(context)) WebItemRendererHelper.renderSurface(stack, context, poses, buffers, light, spec);
+            if (showsPage(context)) WebItemRendererHelper.renderSurface(stack, context, poses, buffers, light, spec);
         }
+
+        /** {@code context} の場面で、ページを描くか。 */
+        boolean showsPage(ItemDisplayContext context) { return ModCode.holds(drawPage, context, "the drawPage condition", "only the model is drawn"); }
     }
 
     private final List<BlockSurface<?>> blocks = new CopyOnWriteArrayList<>();

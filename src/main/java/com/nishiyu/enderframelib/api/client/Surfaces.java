@@ -72,7 +72,7 @@ public final class Surfaces {
      * {@code drawPage} allows it, and only the model elsewhere. Leaving out places where the text cannot be read, such as
      * inventory slots and items on the ground, saves drawing.
      *
-     * @param drawPage where to draw the page
+     * @param drawPage where to draw the page. If it throws, only the model is drawn, and the exception is logged once
      */
     public static void item(Supplier<? extends Item> item, ItemSurfaceSpec spec, @Nullable ResourceLocation baseModel,
                             Predicate<ItemDisplayContext> drawPage) {
@@ -83,7 +83,8 @@ public final class Surfaces {
      * Draws a page over an open {@code filled_map} in first person. Item frames and third person are not covered. The
      * coordinates are those of the 128x128 map texture: pass 128 as the texture size to {@link ItemSurfaceSpec#onTexture}.
      *
-     * @param predicate the maps to draw on. The session is found as for {@link #item}
+     * @param predicate the maps to draw on. The session is found as for {@link #item}. If it throws, it does not fit the map, and the
+     *                  exception is logged once
      */
     public static void map(Predicate<ItemStack> predicate, ItemSurfaceSpec spec) {
         ClientSupport.get().map(predicate, spec);
@@ -153,7 +154,8 @@ public final class Surfaces {
      * {@linkplain TooltipPage#within(String) within} it.
      *
      * @param items the items. It is called for every frame that shows a tooltip, so it must be fast. Leave out items whose tooltip
-     *              has a picture that the page would replace, such as bundles
+     *              has a picture that the page would replace, such as bundles. If it throws, the page is not shown for the item, and the
+     *              exception is logged once
      */
     public static void tooltip(String id, Predicate<ItemStack> items, TooltipPage page) {
         ClientSupport.get().showTooltip(id, items, page);

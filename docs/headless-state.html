@@ -115,7 +115,7 @@ the slot until the server answers. Use <code>accepts</code> where you can</td></
 <p>A Shift-click moves items from the page to the inventory, and from the inventory to the first slots that accept them.</p>
 <p>The server decides what moves. What the client sends is only which slot was clicked and how. Several players can open the same container. The
 menu closes when a container is gone or too far away, as Minecraft's own do. For a block without a container, add <code>at(blockEntity)</code>, and for a
-condition of your own <code>validWhile(player -&gt; …)</code>. <code>giveBack(container)</code> returns the items when the menu closes, as a crafting table
+condition of your own <code>validWhile(player -&gt; …)</code> (a condition that throws also closes the menu). <code>giveBack(container)</code> returns the items when the menu closes, as a crafting table
 does, and <code>onClose(player -&gt; …)</code> runs then.</p>
 <p>Make a new <code>PageMenu</code> each time you open a page. The page needs EnderFrameLib on the client: for a player without it, <code>open</code>
 returns <code>null</code> and nothing opens. To draw on the screen or to handle its keys yourself, write a menu type and extend
@@ -184,6 +184,9 @@ state is created, after the saved values are back:</p>
     state.onAction(&quot;toggle&quot;, (p, payload) -&gt; state.set(&quot;status&quot;, &quot;running&quot;));
 }
 </code></pre>
+<p>An exception in your block does not stop the server or the other screens; it is logged once for each class of block. After one in
+<code>onScreenState</code>, the screen shows the values it has but takes no actions, because who may use it was perhaps not set yet. In the same way, a
+player is refused when <code>setAccessValidator</code> throws.</p>
 <hr />
 <h2 id="section-3">Holograms and items driven by state</h2>
 <p>Holograms and items show a template the same way a block does: the server keeps a <code>UIState</code> and the client renders.</p>

@@ -136,7 +136,7 @@
 <tr><td><code>setEntityPose(elementId, pose)</code></td><td>Where the creature in an <code>&lt;mc-entity&gt;</code> looks, how big it is and whether it moves. <code>null</code> lets it turn again. Sent and saved with the values.</td></tr>
 <tr><td><code>addControl(control)</code><br /><code>removeControl(control)</code></td><td>Lets elements be moved like a window, open a menu with a right click, show a tooltip or pick a colour, and takes that away again. See <code>PageControl</code>.</td></tr>
 <tr><td><code>onAction(actionName, handler)</code></td><td>Runs when a player clicks <code>onclick="server:name"</code>. The value is <code>payload.getString("Value")</code>. Check it: it comes from the client.</td></tr>
-<tr><td><code>setAccessValidator(validator)</code></td><td>A check before every action.</td></tr>
+<tr><td><code>setAccessValidator(validator)</code></td><td>A check before every action. When it throws, the action is refused.</td></tr>
 <tr><td><code>dispatchAction(actionName, player, payload)</code></td><td>Runs the handler of an action as if the player had clicked.</td></tr>
 <tr><td><code>loadHtml(html)</code></td><td>Replaces the page. What is the same in both, typed text and the scroll position stay.</td></tr>
 <tr><td><code>loadFrom(html)</code></td><td>The same, and asks again when the page is needed later.</td></tr>
@@ -204,7 +204,7 @@
 <tr><td><code>size(width, height)</code></td><td>The size. One CSS pixel is one GUI unit. 176 by 166 if you give none.</td></tr>
 <tr><td><code>title(title)</code></td><td>What the narrator says when the page has no <code>&lt;title&gt;</code>.</td></tr>
 <tr><td><code>at(block)</code></td><td>Closes the page when the block is gone or far away.</td></tr>
-<tr><td><code>validWhile(condition)</code></td><td>Closes the page when the answer is <code>false</code>.</td></tr>
+<tr><td><code>validWhile(condition)</code></td><td>Closes the page when the answer is <code>false</code>, or when it throws.</td></tr>
 <tr><td><code>giveBack(container)</code></td><td>Gives the items back when the page closes, as a crafting table does.</td></tr>
 <tr><td><code>onClose(handler)</code></td><td>Runs when the page has closed.</td></tr>
 </tbody>
@@ -454,7 +454,7 @@
 <tbody>
 <tr><td><code>new EnderScreenBlockEntity(type, pos, state)</code></td><td>Extend it for your own page.</td></tr>
 <tr><td><code>draw(level, starts)</code></td><td>Makes a screen of the blocks that are connected to these places. A block shows nothing before.</td></tr>
-<tr><td><code>onScreenState(state)</code></td><td>Override it to set first values and to register actions. The values are saved with the block.</td></tr>
+<tr><td><code>onScreenState(state)</code></td><td>Override it to set first values and to register actions. The values are saved with the block. When it throws, the screen takes no actions.</td></tr>
 <tr><td><code>onScreenFormed(width, height)</code></td><td>Called when the shape of the screen is known, in blocks.</td></tr>
 <tr><td><code>screenState()</code></td><td>The state of the whole screen.</td></tr>
 <tr><td><code>clearScreen()</code></td><td>Ends the screen.</td></tr>
@@ -496,10 +496,10 @@
 <thead><tr><th>Call</th><th>What it does</th></tr></thead>
 <tbody>
 <tr><td><code>block(type)</code></td><td>Draws the screens of a block entity.</td></tr>
-<tr><td><code>item(item, spec)</code><br /><code>item(item, spec, baseModel)</code><br /><code>item(item, spec, baseModel, drawPage)</code></td><td>Draws a page on an item, also over a model, and only where you allow it.</td></tr>
+<tr><td><code>item(item, spec)</code><br /><code>item(item, spec, baseModel)</code><br /><code>item(item, spec, baseModel, drawPage)</code></td><td>Draws a page on an item, also over a model, and only where you allow it (<code>drawPage</code>; not where it throws).</td></tr>
 <tr><td><code>map(predicate, spec)</code></td><td>Draws a page over an open map.</td></tr>
 <tr><td><code>hologram(id, hologram)</code><br /><code>removeHologram(id)</code><br /><code>clearHolograms()</code></td><td>A page in the air.</td></tr>
-<tr><td><code>tooltip(id, items, page)</code><br /><code>removeTooltip(id)</code></td><td>A page as the tooltip of items.</td></tr>
+<tr><td><code>tooltip(id, items, page)</code><br /><code>removeTooltip(id)</code></td><td>A page as the tooltip of items. Not shown for an item when the condition or the values throw.</td></tr>
 <tr><td><code>drawPage(sessionId, widthBlocks, poseStack, buffer, packedLight)</code><br /><code>drawItem(stack, context, poseStack, buffer, packedLight, spec)</code></td><td>Draws from a renderer of your own.</td></tr>
 <tr><td><code>addItemSessionFinder(finder)</code><br /><code>removeItemSessionFinder(finder)</code></td><td>Finds the session of an item that keeps it in a component of its own. A finder that throws is skipped for that item.</td></tr>
 <tr><td><code>addItemCondition(condition)</code><br /><code>removeItemCondition(condition)</code></td><td>Draws pages on items only while it is true. A condition that throws is not true.</td></tr>

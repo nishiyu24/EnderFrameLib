@@ -205,6 +205,10 @@ public interface EnderFrameAPI {
     @ApiStatus.Internal
     void surfaceLoaded(@NotNull BlockEntity be);
 
+    /** The code of a mod threw for one block of a screen. It is logged once for each class of block, and the other blocks and screens go on. */
+    @ApiStatus.Internal
+    void screenFailed(@NotNull BlockEntity be, String method, Throwable error);
+
     /** Whether a screen at another place shows the same page as this one, so that the page has to stay when this one goes. */
     @ApiStatus.Internal
     boolean isShownElsewhere(@NotNull BlockEntity be);

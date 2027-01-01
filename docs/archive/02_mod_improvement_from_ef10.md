@@ -1937,7 +1937,7 @@ AI のツール（[EF13-8](#ef13-8)）にも、同じ内訳を返すツールを
 - **長い ID**　256 字を超える ID は頼まない（`RequestUiC2SPacket#fits`。見るのは、送る口の `ServerLink#send`）。アイテムだけでなく、ワールドの画面・ホログラム・`Surfaces.drawPage` にも効く。同じ ID については、ワールドを離れるまで 1 度だけログに書く。
 - **案と違う所**　ID の形（使える字）は確かめない。データパックのページと、クライアントの MOD が開いたページの ID は、今はどの字でもよいので、形で断ると、映っていたページが映らなくなる。知らない ID は、今までどおりサーバーが断る。
 - **破壊的変更**　上の 5 つの鍵でページを映していた MOD は、自分で探し方と条件を足す。
-- **見つけて、分けたもの**　地図に重ねる面とアイテムの `drawPage` の条件の例外は [EF1-18](../MOD_IMPROVEMENT_PLAN.md#ef1-18) に足した。長いチャンネルの名前と画像の名前でも切断されるはずなので、計画書の 3.2 に書いた。
+- **見つけて、分けたもの**　地図に重ねる面とアイテムの `drawPage` の条件の例外は [EF1-18](#ef1-18) に足した。長いチャンネルの名前と画像の名前でも切断されるはずなので、計画書の 3.2 に書いた。
 
 **見張り**
 
@@ -1949,10 +1949,66 @@ AI のツール（[EF13-8](#ef13-8)）にも、同じ内訳を返すツールを
 | `PacketWireTest#aRequestKnowsWhetherItCanBeWritten` | `fits` の答えが、本当に書けるかと合う |
 | 実機のスクリプト `pages` の `worn` | 本物の兜で、細工したデータでは何も映らず、`SessionId` のページは HUD に映る（単体試験の JVM では、本物のアイテムを作れない） |
 
-ログの行を数える補助 `LoggedLines` を足した（[EF1-18](../MOD_IMPROVEMENT_PLAN.md#ef1-18)・[EF1-20](../MOD_IMPROVEMENT_PLAN.md#ef1-20) の「1 度だけ記録する」も、これで見られる）。
+ログの行を数える補助 `LoggedLines` を足した（[EF1-18](#ef1-18)・[EF1-20](../MOD_IMPROVEMENT_PLAN.md#ef1-20) の「1 度だけ記録する」も、これで見られる）。
 
 **検査（2027-01-02）**
 
 - 直す前のコードで、5 件とも狙った理由で落ちた（`NetworkId` は `Expected UUID-Tag to be of type INT[], but found STRING`、関数の例外はそのまま抜け、257 字の ID は送られた）。実機の `worn` も、直す前のコードではゲームが落ちた。書けないパケットで切断されることは、Minecraft のソース（`PacketEncoder`・`Connection#exceptionCaught`）で見た。本物のサーバーにはつないでいない。
 - `test` 1,424 件・`devtoolsTest` 290 件、失敗 0。`scripts/check.sh --mc` を 1.21.1・26.1.2・26.2 の順に 1 つずつ流し、全て exit 0。GameTest は 1.21.1 で 97 件、26.1.2 と 26.2 で 83 件ずつ。配布 JAR、DevTools を足した形、KubeJS つき、サンプルの MOD の起動も全て合。26.3 は決まりどおり流していない。
 - 実機: 1.21.1 で `pages` の 54 項目、否 0。26.1.2 では合が 50、否が 4。この件の項目は合で、4 件はどれも [EF7-3](../MOD_IMPROVEMENT_PLAN.md#ef7-3) の「まだの機能」（アイテムの絵と、手に持ったアイテムのページ）。
+
+<a id="ef1-18"></a>
+
+### EF1-18　MOD の条件や受け手の例外で、サーバーとゲームを落とさない
+
+**今**　多くの受け手（`onAction`・`UiProvider`・`SlotRule` など）の例外は受け止めているが、次の所は抜ける。
+
+| 所 | 起きること |
+| --- | --- |
+| `PageMenu#validWhile`・`UIState#setAccessValidator` | サーバーが tick ごとに聞くので、そのまま外へ抜ける（`validWhile` は再現、もう 1 つは確認）。KubeJS の側は受け止めている |
+| `onScreenFormed`・`onScreenState` | チャンクを送る途中で抜ける（`SurfaceViewers#onChunkSent`。確認）。そのチャンクへ入るたびに、くり返す見込み |
+| ツールチップのページの条件と値 | クライアントで抜ける（報告） |
+| 地図に重ねる面の条件（`Surfaces.map`）と、アイテムにページを描く場面の条件（`Surfaces.item` の `drawPage`） | クライアントの描画で抜ける（確認。[EF1-17](#ef1-17) で見つけた。アイテムの探し方と条件は、そこで直した） |
+| 追跡表示と照準の HUD のために、ほかの MOD のブロックやエンティティの保存を呼ぶ所（`EntityWatch`・`EntityValues`） | サーバーの tick で抜けうる（報告） |
+
+**直し方の案**　条件の例外は「偽」として扱う。ブロックの例外は、そのブロックだけを映さない。どれも、MOD とページの名前を付けて 1 度だけ記録する。
+
+**終わりの条件**　表の所ごとに、例外を投げても、ほかのページとサーバーが動き続ける試験が通る。
+
+**結果（2027-01-02）**　表のどの所で例外を投げても、サーバーとゲームは動き続け、失敗した物だけが止まる。直す前は、見込みより悪かった。画面のブロックの `getTemplateId` が例外を投げると、チャンクから離れたとき（`SurfaceViewers#onChunkUnwatched`）にサーバーごと落ちた（再現）。
+
+| 失敗した所 | どうなるか |
+| --- | --- |
+| `PageMenu#validWhile` | 「もう使えない」として、そのメニューだけが閉じる |
+| `UIState#setAccessValidator` | その操作を断る。ページは映ったまま |
+| `onScreenState`（`WebScreenBlockEntity#onStateCreated`） | ページは映し、操作だけを全て断る |
+| `onScreenFormed` | できた所まで映す。組み直しの途中のほかのブロックは続く |
+| 画面のブロックのほかの上書き（`getTemplateId` など） | その画面だけを映さない。同じチャンクのほかの画面は映る |
+| ツールチップの条件と値 | そのページを足さず、Minecraft のツールチップのまま |
+| `Surfaces.map` の条件・`Surfaces.item` の `drawPage` | 地図の条件は偽。アイテムは、下のモデルだけを描く |
+| 追跡表示と照準の HUD のための保存 | その値は「無い」。書き出せないエンティティを、同じ tick に試し直さない |
+
+- **共通の部品**　`ModCode` を足し、[EF1-17](#ef1-17) で `ItemSessions` の中に作った物も、これに置き換えた。記録は「所と型の名前」ごとに、ゲームの間 1 度だけ。チャンクを読み直すたびに作り直されるブロックで、ログが埋まらないようにするため。メニューはメニューごと、ページの分はページごとで、ページの分は DevTools の「エラー」にも出る。別の版用に組んだ MOD の `LinkageError` も受け止める。
+- **案と違う所**　ブロックの例外で、そのブロックを映さないのは、上書きが失敗したときだけにした。`onScreenState` の失敗でページを捨てると、見るたびに作り直して失敗し、保存した値も失う。代わりに操作を全て断るのは、だれが使ってよいかを決める前に失敗したかもしれないため。
+- **static の上限**　`ModStaticStateRatchetTest` の上限 83 にちょうど達していたので、pub/sub の 2 つの表（`ServerPubSubManager`）を 1 つにまとめて空けた。上限は変えていない。
+- **破壊的変更**　例外で外へ知らせていた MOD は、そこで止まらなくなる。`onScreenState` の途中で失敗する画面は、操作を受けなくなる。
+- **見つけて、分けたもの**　`LinkageError` を受けない所と、全てのページに付くクライアントの受け手は、計画書の 3.2 に書いた。
+
+**見張り**
+
+| 試験 | 見ること |
+| --- | --- |
+| `PageContainerMenuTest` | `validWhile` の例外でメニューだけが閉じる。値の関数の `LinkageError` で、ほかの値は止まらない |
+| `UIStateManagerTest#anAccessValidatorThatFailsRefuses` | 判定の例外は「断る」 |
+| `ItemTooltipsTest#aConditionThatFailsShowsNoPage`・`#aPageWhoseValuesFailIsNotAdded` | ツールチップの条件と値 |
+| `SurfaceRegistrationTest#aDrawPageThatFailsDrawsNoPage`・`#aMapConditionThatFailsDoesNotHold` | アイテムと地図の条件 |
+| `FailingModGameTest`（4 件） | 本物のサーバーで、失敗する画面の隣の画面が映る・`onScreenFormed` に失敗した画面も、全てのブロックが 1 つの画面になる・保存できないブロックとエンティティの値が無い・失敗するメニューが閉じる |
+| `ServerPubSubManagerTest` | まとめ直した表で、最も古いチャンネルから消える |
+| 実機のスクリプト `tips` | 本物のアイテムで、値を作れないページの代わりに Minecraft のツールチップが出る |
+
+**検査（2027-01-02）**
+
+- 直す前のコードで、単体試験の 7 件と GameTest の 4 件が、狙った理由で落ちた（どれも、投げた例外がそのまま抜けた）。画面のブロックの分では、GameTest のサーバーごと落ちた。
+- `test` 1,432 件・`devtoolsTest` 290 件、失敗 0。`scripts/check.sh --mc` を 26.1.2・26.2・1.21.1 の順に 1 つずつ流し、全て exit 0。GameTest は 1.21.1 で 101 件、26.1.2 と 26.2 で 87 件ずつ。配布 JAR、DevTools を足した形、KubeJS つき、サンプルの MOD の起動も全て合。26.3 は決まりどおり流していない。
+- 初めの回は、足した GameTest が 26.1.2 で組めなかった（`new ChunkPos(BlockPos)` が無い）。両方にある `getChunkAt(…).getPos()` に替えた。
+- 実機: 1.21.1 で `tips`・`pages`・`trackers`・`items` を 1 回にまとめ、82 項目、否 0。値を作れないページの記録は 1 度だけだった。地図の条件と `drawPage` の例外は、単体試験でだけ見た。

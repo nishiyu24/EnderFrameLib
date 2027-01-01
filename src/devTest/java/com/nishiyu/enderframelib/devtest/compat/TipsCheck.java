@@ -149,6 +149,14 @@ final class TipsCheck {
             sleep(1000);
             say(minecraft > 10, "%s: Minecraft のツールチップを出す（待った %d フレーム、出た %d）", template.equals("compat:empty") ? "ボックスの無いページ" : "ファイルの無いページ", cancelled, minecraft);
         }
+        // 単体試験の JVM では本物のアイテムを作れないので、値を作る所の例外は、ここでも見る（EF1-18）
+        Surfaces.tooltip("compat", ItemStack::isDamageableItem, TooltipPage.whole(SAMPLE).withValues(stack -> { throw new IllegalStateException("the values of a mod"); }));
+        PlaceCheck.hover(11, 0, 0);
+        frames(5);
+        clear();
+        PlaceCheck.hover(9, 0, 0);
+        frames(20);
+        say(minecraft > 10 && cancelled == 0, "値を作れないページ: Minecraft のツールチップのまま（%d フレーム）", minecraft);
         register();
     }
 

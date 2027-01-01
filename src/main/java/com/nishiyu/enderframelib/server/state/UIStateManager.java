@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.server.state;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
+import com.nishiyu.enderframelib.ModCode;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.state.UIState;
@@ -128,8 +129,22 @@ public final class UIStateManager {
         UIStateImpl created = new UIStateImpl(templateId, instanceId);
         created.setOwner(be);
         STATES.put(instanceId, created);
-        if (be instanceof WebScreenBlockEntity screen) screen.onStateCreated(created);
+        if (be instanceof WebScreenBlockEntity screen) setUp(screen, created);
         return created;
+    }
+
+    /**
+     * 画面のブロックに、新しい状態へ値と受け手を入れさせる。途中で失敗したら、入った値は映すが、操作は受けない: だれが使ってよいかを決める前かもしれない。
+     * 状態は残す（捨てると、使うたびに作り直して失敗し、保存してあった値も失う。EF1-18）。
+     */
+    private static void setUp(WebScreenBlockEntity screen, UIStateImpl created) {
+        try {
+            screen.onStateCreated(created);
+        } catch (RuntimeException | LinkageError e) {
+            created.setAccessValidator(player -> false);
+            created.problems().failed("onStateCreated", e);
+            ModCode.failed(screen, "onStateCreated", "the screen is shown, but takes no actions", e);
+        }
     }
 
     /**

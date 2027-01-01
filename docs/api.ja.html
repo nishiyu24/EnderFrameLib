@@ -136,7 +136,7 @@
 <tr><td><code>setEntityPose(elementId, pose)</code></td><td><code>&lt;mc-entity&gt;</code> の生き物の向き・大きさ・動くかどうか。<code>null</code> で、また回る。値と一緒に送り、保存する。</td></tr>
 <tr><td><code>addControl(control)</code><br /><code>removeControl(control)</code></td><td>要素を窓のように動かす・右クリックでメニューを出す・ツールチップを出す・色を選ぶ、を付ける・外す。<code>PageControl</code> を参照。</td></tr>
 <tr><td><code>onAction(actionName, handler)</code></td><td>プレイヤーが <code>onclick="server:名前"</code> を押したときに動く。値は <code>payload.getString("Value")</code>。クライアントから届くので、必ず確かめる。</td></tr>
-<tr><td><code>setAccessValidator(validator)</code></td><td>動作の前に毎回行う判定。</td></tr>
+<tr><td><code>setAccessValidator(validator)</code></td><td>動作の前に毎回行う判定。例外を投げたら、断る。</td></tr>
 <tr><td><code>dispatchAction(actionName, player, payload)</code></td><td>プレイヤーが押したのと同じに、動作の処理を呼ぶ。</td></tr>
 <tr><td><code>loadHtml(html)</code></td><td>ページを差し替える。変わらない所と、打った文字・スクロールの位置は残る。</td></tr>
 <tr><td><code>loadFrom(html)</code></td><td>同じ。後でページが要るときに、もう一度聞く。</td></tr>
@@ -204,7 +204,7 @@
 <tr><td><code>size(width, height)</code></td><td>大きさ。CSS の 1 ピクセルが GUI の 1 単位になる。書かなければ 176 × 166。</td></tr>
 <tr><td><code>title(title)</code></td><td>ページに <code>&lt;title&gt;</code> が無いときに、ナレーターが読む名前。</td></tr>
 <tr><td><code>at(block)</code></td><td>ブロックが無くなるか、離れると閉じる。</td></tr>
-<tr><td><code>validWhile(condition)</code></td><td>答えが <code>false</code> になると閉じる。</td></tr>
+<tr><td><code>validWhile(condition)</code></td><td>答えが <code>false</code> になるか、例外を投げると閉じる。</td></tr>
 <tr><td><code>giveBack(container)</code></td><td>作業台のように、閉じたときに中のアイテムを返す。</td></tr>
 <tr><td><code>onClose(handler)</code></td><td>閉じた後に動く。</td></tr>
 </tbody>
@@ -454,7 +454,7 @@
 <tbody>
 <tr><td><code>new EnderScreenBlockEntity(type, pos, state)</code></td><td>自分のページのために継承する。</td></tr>
 <tr><td><code>draw(level, starts)</code></td><td>これらの場所とつながったブロックを画面にする。それまでは何も映らない。</td></tr>
-<tr><td><code>onScreenState(state)</code></td><td>上書きして、初めの値を入れ、動作を登録する。値はブロックと一緒に保存される。</td></tr>
+<tr><td><code>onScreenState(state)</code></td><td>上書きして、初めの値を入れ、動作を登録する。値はブロックと一緒に保存される。例外を投げると、画面は動作を受けない。</td></tr>
 <tr><td><code>onScreenFormed(width, height)</code></td><td>画面の形（ブロックの数）が決まったときに呼ばれる。</td></tr>
 <tr><td><code>screenState()</code></td><td>画面全体の状態。</td></tr>
 <tr><td><code>clearScreen()</code></td><td>画面を終える。</td></tr>
@@ -496,10 +496,10 @@
 <thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
 <tbody>
 <tr><td><code>block(type)</code></td><td>ブロックエンティティの画面を描く。</td></tr>
-<tr><td><code>item(item, spec)</code><br /><code>item(item, spec, baseModel)</code><br /><code>item(item, spec, baseModel, drawPage)</code></td><td>アイテムにページを描く。モデルに重ねる・描く場面を選ぶこともできる。</td></tr>
+<tr><td><code>item(item, spec)</code><br /><code>item(item, spec, baseModel)</code><br /><code>item(item, spec, baseModel, drawPage)</code></td><td>アイテムにページを描く。モデルに重ねる・描く場面を選ぶこともできる（<code>drawPage</code>。例外を投げた場面には描かない）。</td></tr>
 <tr><td><code>map(predicate, spec)</code></td><td>開いた地図にページを重ねる。</td></tr>
 <tr><td><code>hologram(id, hologram)</code><br /><code>removeHologram(id)</code><br /><code>clearHolograms()</code></td><td>空中に浮かぶページ。</td></tr>
-<tr><td><code>tooltip(id, items, page)</code><br /><code>removeTooltip(id)</code></td><td>アイテムのツールチップにするページ。</td></tr>
+<tr><td><code>tooltip(id, items, page)</code><br /><code>removeTooltip(id)</code></td><td>アイテムのツールチップにするページ。条件か値が例外を投げたアイテムには出さない。</td></tr>
 <tr><td><code>drawPage(sessionId, widthBlocks, poseStack, buffer, packedLight)</code><br /><code>drawItem(stack, context, poseStack, buffer, packedLight, spec)</code></td><td>自分のレンダラーから描く。</td></tr>
 <tr><td><code>addItemSessionFinder(finder)</code><br /><code>removeItemSessionFinder(finder)</code></td><td>セッションの ID を独自のコンポーネントに持つアイテムから、ID を見つける。例外を投げると、そのアイテムでは飛ばす。</td></tr>
 <tr><td><code>addItemCondition(condition)</code><br /><code>removeItemCondition(condition)</code></td><td>真の間だけ、アイテムのページを描く。例外を投げた条件は、真でないとする。</td></tr>
