@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.network.RemoveHologramS2CPacket;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import com.nishiyu.enderframelib.server.HologramRegistry.ServerHologram;
@@ -9,8 +10,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /** ホログラムを出す・消す。コマンド（{@link HologramCommands}）、制御棒、KubeJS の連携が使う（EF12-2 で分けた）。 */
 public final class Holograms {
@@ -26,15 +30,12 @@ public final class Holograms {
     }
 
     /**
-     * ページ {@code sessionId} を映すホログラム {@code id} を出し、起動し直しても残るように、ワールドに覚える（EF2-8）。
-     *
-     * @param width ブロックの数。{@code height} も同じ
-     * @param yaw   向き（度）。null なら、いつも見る人の方を向く
+     * ホログラム {@code id} を出し、起動し直しても残るように、ワールドに覚える（EF2-8）。エンティティに付いて動くもの（{@link Hologram#following}）の
+     * ほかは、{@code level} に置く。
      */
-    public static void spawn(ServerLevel level, String id, String sessionId, Vec3 pos, float width, float height, @Nullable Float yaw, boolean interactive) {
-        ServerHologram hologram = new ServerHologram(id, level.dimension().location(), sessionId, pos.x, pos.y, pos.z, width, height,
-                yaw != null ? yaw : 0, yaw == null, interactive);
-        registerAndBroadcast(level, hologram);
+    public static void spawn(ServerLevel level, String id, Hologram page) {
+        ServerHologram hologram = new ServerHologram(id, page.follows() == null ? page.in(level.dimension()) : page);
+        registerAndBroadcast(level.getServer(), hologram);
         SavedDisplays saved = SavedDisplays.of(level.getServer());
         if (saved != null) saved.putHologram(hologram);
     }
@@ -61,16 +62,16 @@ public final class Holograms {
         return count;
     }
 
-    /**
-     * ホログラムを登録し、同じディメンションのプレイヤーへ配信する（同じ ID は置き換える）。
-     * 映すページがサーバーに在れば、先に渡す。
-     */
-    public static void registerAndBroadcast(ServerLevel level, ServerHologram holo) {
+    /** ホログラムを登録し、全員に知らせる（同じ ID は置き換える。見えないディメンションにいる人には、前のものを消させる）。 */
+    public static void registerAndBroadcast(MinecraftServer server, ServerHologram holo) {
         HologramRegistry.register(holo);
-        for (ServerPlayer player : level.players()) {
-            UiOpener.showContent(player, holo.sessionId());
-            ServerPacketSender.send(player, holo.toPacket());
-        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) HologramRegistry.show(player, holo);
+    }
+
+    /** {@code entity} が死ぬか消えて、もう戻らない: 付いて動いていたホログラムも消す（プレイヤーは生き返るので、残す）。 */
+    public static void entityGone(MinecraftServer server, Entity entity) {
+        if (entity instanceof Player || HologramRegistry.count() == 0) return;
+        for (ServerHologram holo : List.copyOf(HologramRegistry.all())) if (entity.getUUID().equals(holo.page().follows())) remove(server, holo.id());
     }
 
     /** 全プレイヤーにホログラムを消させる（{@code id} が空なら全部）。 */

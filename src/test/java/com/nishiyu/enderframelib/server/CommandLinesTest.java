@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestion;
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.server.HologramRegistry.ServerHologram;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import net.minecraft.commands.CommandSource;
@@ -14,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -87,7 +89,7 @@ class CommandLinesTest {
     void suggestionsRun() {
         UIStateManager.getOrCreatePage("mymod:board/1");
         UIStateManager.getOrCreateState("mymod:panel", "block:minecraft:overworld/1,64,-3");
-        HologramRegistry.register(new ServerHologram("mymod:sign", ResourceLocation.parse("overworld"), "mymod:board/1", 0, 0, 0, 1, 1, 0, true, true));
+        HologramRegistry.register(new ServerHologram("mymod:sign", Hologram.at("mymod:board/1", Vec3.ZERO, 1, 1).in(Level.OVERWORLD)));
         ServerPubSubManager.publish("mymod:stats", Map.of("kills", 1));
         List<String> lines = new ArrayList<>();
         for (String[] ask : new String[][] {{"ef session info ", ""}, {"ef session clear ", ""}, {"ef session load ", " mymod:menu"}, {"ef state info ", ""},

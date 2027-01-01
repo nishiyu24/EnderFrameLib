@@ -3,9 +3,12 @@ package com.nishiyu.enderframelib.client.renderer;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import com.nishiyu.enderframelib.api.state.EntityPose;
+import com.nishiyu.enderframelib.client.ClientWebManager;
+import com.nishiyu.enderframelib.client.EntitySpecs;
 import com.nishiyu.enderframelib.client.ItemSpecs;
 import com.nishiyu.enderframelib.client.McHostFont;
+import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.WebSceneContext;
 import com.nishiyu.enderframelib.dom.McHostElements;
 import io.github.bulixengine.extension.ElementRenderer;
@@ -81,10 +84,12 @@ public final class McContent implements McHostElements.ClientContent {
     @Override
     public ElementRenderer entity() {
         return slot -> {
-            String spec = entitySpec(slot.attributes());
+            String spec = EntitySpecs.of(slot.attributes()::get);
+            SessionContext session = sessionId != null ? ClientWebManager.getSession(sessionId) : null;
+            EntityPose pose = session != null ? session.stateStore().entityPose(slot.id()) : EntityPose.TURNING;
             float w = slot.contentWidth(), h = slot.contentHeight();
             return McDrawing.draw(new EntityKey(this, slot.element(), McDrawing.isStill()), slot.version(), w, h, slot.pixelWidth(), slot.pixelHeight(), false,
-                    g -> drawEntity(g, spec, w, h));
+                    g -> drawEntity(g, spec, pose, w, h));
         };
     }
 
@@ -96,49 +101,39 @@ public final class McContent implements McHostElements.ClientContent {
         if (tag.equals("mc-entity")) {
             Minecraft mc = Minecraft.getInstance();
             if (mc == null || mc.level == null) return "entities are drawn only in a world";
-            String spec = entitySpec(attributes);
+            String spec = EntitySpecs.of(attributes::get);
             ResourceLocation id = ResourceLocation.tryParse(spec);
-            return spec.equalsIgnoreCase("@self") || id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id) ? null : "there is no entity " + spec;
+            return EntitySpecs.isSelf(spec) || id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id) ? null : "there is no entity " + spec;
         }
         String src = attributes.getOrDefault("src", "").trim();
         if (!tag.equals("img") || !src.startsWith("item:")) return null;
         return ItemSpecs.missing(src.substring(5));
     }
 
-    /** {@code <mc-entity entity="…">}（無ければ {@code src}、どちらも無ければ自分）のエンティティの指定。{@code entity:} の接頭辞は外す。 */
-    static String entitySpec(Map<String, String> attributes) {
-        String spec = attributes.getOrDefault("entity", attributes.getOrDefault("src", "")).trim();
-        if (spec.startsWith("entity:")) spec = spec.substring(7).trim();
-        return spec.isEmpty() ? "@self" : spec;
-    }
-
-    /** 足元を箱の下寄りに置き、ゆっくり回す。 */
-    private void drawEntity(GuiGraphics g, String spec, float w, float h) {
+    /** 箱の中に立たせる（{@link EntityStand}）。 */
+    private void drawEntity(GuiGraphics g, String spec, EntityPose pose, float w, float h) {
         Entity entity = previewEntity(spec);
         if (entity == null) return;
-        float bbH = Math.max(0.8f, entity.getBbHeight());
-        float scale = Math.min(w, h) * 0.72f / bbH;
         PoseStack ps = g.pose();
         ps.pushPose();
-        ps.translate(w * 0.5f, h * 0.88f, 100f);
-        ps.scale(scale, -scale, scale);
-        ps.mulPose(Axis.XP.rotationDegrees(-15f));
-        ps.mulPose(Axis.YP.rotationDegrees((float) (McDrawing.now() % 12000 / 12000 * 360)));
+        ps.mulPose(EntityStand.matrix(pose, w, h, entity.getBbHeight(), McDrawing.now()));
         Lighting.setupForEntityInInventory();
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         dispatcher.setRenderShadow(false);
         try {
             if (entity instanceof LivingEntity le) {
-                float body = le.yBodyRot, head = le.yHeadRot, yRot = le.getYRot();
-                le.yBodyRot = 180f;
-                le.yHeadRot = 180f;
-                le.setYRot(180f);
+                float body = le.yBodyRot, head = le.yHeadRot, yRot = le.getYRot(), xRot = le.getXRot();
+                le.yBodyRot = 0f;
+                le.yHeadRot = 0f;
+                le.setYRot(0f);
+                le.setXRot(0f);
                 try {
                     RenderSystem.runAsFancy(() -> dispatcher.render(le, 0, 0, 0, 0f, 1f, ps, g.bufferSource(), 0xF000F0));
                 } finally {
                     le.yBodyRot = body;
                     le.yHeadRot = head;
                     le.setYRot(yRot);
+                    le.setXRot(xRot);
                 }
             } else {
                 RenderSystem.runAsFancy(() -> dispatcher.render(entity, 0, 0, 0, 0f, 1f, ps, g.bufferSource(), 0xF000F0));
@@ -160,7 +155,7 @@ public final class McContent implements McHostElements.ClientContent {
             previewLevel = mc.level;
         }
         if (mc.level == null) return null;
-        if (spec.isEmpty() || "@self".equalsIgnoreCase(spec)) return mc.player;
+        if (EntitySpecs.isSelf(spec)) return mc.player;
         Entity cached = previewEntities.get(spec);
         if (cached != null) return cached;
         Entity created = null;

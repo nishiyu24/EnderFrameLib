@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.api.client;
 
+import com.nishiyu.enderframelib.api.state.EntityPose;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Window;
 import net.minecraft.client.Minecraft;
@@ -97,6 +98,8 @@ public interface ScreenSupport {
     Canvas2DContext canvas(String id);
 
     BlockScene scene(String id);
+
+    void entityPose(String id, @Nullable EntityPose pose);
 
     void onAction(String action, Runnable handler);
 

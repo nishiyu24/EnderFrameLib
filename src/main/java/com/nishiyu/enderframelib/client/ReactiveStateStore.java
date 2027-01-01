@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.client;
 
+import com.nishiyu.enderframelib.api.state.EntityPose;
+import com.nishiyu.enderframelib.resource.EntityPoses;
 import com.nishiyu.enderframelib.resource.PageProblems;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.host.ViewState;
@@ -159,6 +161,15 @@ public class ReactiveStateStore {
         if (v != null) return v;
         View current = view.get();
         return current != null && !current.isClosed() ? current.state().get(key) : "";
+    }
+
+    /** {@code id} の {@code <mc-entity>} の立たせ方（決めていなければ、回る）。文書には聞かないので、どのスレッドからでもよい。 */
+    public EntityPose entityPose(String id) { return id.isEmpty() ? EntityPose.TURNING : EntityPoses.read(values.get(EntityPoses.key(id))); }
+
+    /** {@code id} の {@code <mc-entity>} の立たせ方を決める（null で、決めていない姿に戻す）。次のフレームで描き直す。 */
+    public void entityPose(String id, @Nullable EntityPose pose) {
+        if (pose != null) set(EntityPoses.key(id), EntityPoses.text(pose));
+        else remove(EntityPoses.key(id));
     }
 
     /** {@link #get} と同じ。値が 1 度も入っていなければ null。 */

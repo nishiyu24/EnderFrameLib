@@ -13,5 +13,5 @@
 # 26.2 から、子どもにならない動物は Age を保存しない。それを知る口が無いので、書き出したものから読む
 ~[EntityValues.java] ^\s*case "Age" -> .*$ =>
 ~[EntityValuesGameTest] TrackedKind\.ANIMAL, "Health", "Age" => TrackedKind.ANIMAL, "Health", "Air"
-~ \bEntityType\.(COW|SHEEP)\b => net.minecraft.world.entity.EntityTypes.$1
+~ \bEntityType\.(COW|PIG|SHEEP)\b => net.minecraft.world.entity.EntityTypes.$1
 ~[NoticesCheck] "title" => "titleLines"

@@ -120,7 +120,7 @@ Always write an end tag: `<mc-slot index="0"></mc-slot>`.
 | `<img src="item:minecraft:diamond*3" width="32" height="32">` | An item, blocks in 3D |
 | `<img src="item:#minecraft:planks" width="32" height="32">` | One item of the tag after the other. Also a few items: `item:minecraft:coal\|minecraft:charcoal` |
 | `<mc-fluid fluid="minecraft:water"></mc-fluid>` | A fluid |
-| `<mc-entity entity="minecraft:zombie"></mc-entity>` | A creature that turns. 48 by 48 |
+| `<mc-entity entity="minecraft:zombie"></mc-entity>` | A creature that turns. 48 by 48. To hold it still or turn it, give it an `id` and call `setEntityPose(id, EntityPose.facing(30).asStill())` in Java, `page.entity(id, {yaw: 30, still: true})` in KubeJS |
 | `<mc-scene data-blocks="0,0,0:minecraft:stone;0,1,0:minecraft:torch" auto-rotate="true"></mc-scene>` | Blocks that the player can turn |
 
 - Any element with `data-slot="0"` is a slot too. `data-item="minecraft:diamond"` on an element tells recipe viewers (JEI, EMI, REI) which item it shows.

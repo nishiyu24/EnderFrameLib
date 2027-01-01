@@ -17,6 +17,7 @@ import com.nishiyu.enderframelib.resource.PageFolder;
 import com.nishiyu.enderframelib.server.EnderFrameCommands;
 import com.nishiyu.enderframelib.server.EnderFrameDataPackManager;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
+import com.nishiyu.enderframelib.server.Holograms;
 import com.nishiyu.enderframelib.server.IdArgument;
 import com.nishiyu.enderframelib.server.ServedImages;
 import com.nishiyu.enderframelib.server.ServerPayloadHandler;
@@ -71,6 +72,7 @@ public final class EnderFrameLib {
         events.loggedOut(EnderFrameServerState::onPlayerLogout);
         events.changedDimension(EnderFrameServerState::onPlayerChangedDimension);
         events.respawned(EnderFrameServerState::onPlayerRespawn);
+        events.entityGone((level, entity) -> Holograms.entityGone(level.getServer(), entity));
         events.tickEnd(EnderFrameServerState::onServerTick);
         // テンプレートで動くワールド内の面は、チャンクを追跡しているプレイヤーに見せる
         events.chunkSent(EnderFrameServerState::onChunkSent);

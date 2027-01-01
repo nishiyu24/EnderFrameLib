@@ -20,7 +20,7 @@
 <h1>API の一覧</h1>
 <p class="intro">EnderFrameLib の公開の型と、その呼び出しを、1 行ずつの説明で並べています。くわしい説明は、IDE に出る Javadoc（英語）にあります。</p>
 <p class="languages"><a href="api.html" lang="en">English</a> · 日本語 · <a href="api.zh.html" lang="zh">中文</a></p>
-<p>ここにある型は、全て <code>com.nishiyu.enderframelib.api</code> の中にあります。クライアントの型は <code>.client</code>、設定は <code>.config</code>、<code>UIState</code> は <code>.state</code> です。ほかのパッケージは、どの版でも変わることがあります。</p>
+<p>ここにある型は、全て <code>com.nishiyu.enderframelib.api</code> の中にあります。クライアントの型は <code>.client</code>、設定は <code>.config</code>、<code>UIState</code> と <code>EntityPose</code> は <code>.state</code> です。ほかのパッケージは、どの版でも変わることがあります。</p>
 <p>初めての人は<a href="getting-started.ja.html">使い始め</a>から読んでください。まとまった例は<a href="recipes.ja.html">よくある作り方</a>に、ページの HTML と CSS は <a href="ai-guide.md">AI 用の手引き</a>（英語。人が読んでも役に立ちます）にあります。</p>
 <h2 id="server">サーバーで使うもの</h2>
 <h3><code>EnderFrameAPI</code></h3>
@@ -114,6 +114,7 @@
 <tr><td><code>getString(key)</code><br /><code>getInt(key, defaultValue)</code><br /><code>getLong(key, defaultValue)</code><br /><code>getDouble(key, defaultValue)</code><br /><code>getBoolean(key, defaultValue)</code></td><td>この型にした値。</td></tr>
 <tr><td><code>snapshot()</code></td><td>全ての値のコピー。</td></tr>
 <tr><td><code>toCompoundTag()</code><br /><code>load(tag)</code></td><td>全ての値を NBT にする・NBT から戻す。保存に使う。</td></tr>
+<tr><td><code>setEntityPose(elementId, pose)</code></td><td><code>&lt;mc-entity&gt;</code> の生き物の向き・大きさ・動くかどうか。<code>null</code> で、また回る。値と一緒に送り、保存する。</td></tr>
 <tr><td><code>onAction(actionName, handler)</code></td><td>プレイヤーが <code>onclick="server:名前"</code> を押したときに動く。値は <code>payload.getString("Value")</code>。クライアントから届くので、必ず確かめる。</td></tr>
 <tr><td><code>setAccessValidator(validator)</code></td><td>動作の前に毎回行う判定。</td></tr>
 <tr><td><code>dispatchAction(actionName, player, payload)</code></td><td>プレイヤーが押したのと同じに、動作の処理を呼ぶ。</td></tr>
@@ -128,6 +129,19 @@
 <tr><td><code>hasChanges()</code><br /><code>flush()</code></td><td>まだ送っていない変更があるか・今すぐ送る。ふつうは tick の終わりに送られる。</td></tr>
 <tr><td><code>templateId()</code><br /><code>instanceId()</code></td><td>ページの名前。</td></tr>
 <tr><td><code>close()</code><br /><code>isClosed()</code></td><td>全員のページを閉じる・閉じているか。閉じた状態は、もう使えない。</td></tr>
+</tbody>
+</table>
+<h3><code>EntityPose</code></h3>
+<p><code>&lt;mc-entity&gt;</code> の生き物の立ち方。<code>setEntityPose</code> に渡す。何も決めなければ、ゆっくり回る。</p>
+<table>
+<thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
+<tbody>
+<tr><td><code>new EntityPose(yawDegrees, pitchDegrees, scale, turning, still)</code></td><td>全ての部品を一度に渡す。ふつうは <code>facing</code> から始める。</td></tr>
+<tr><td><code>TURNING</code></td><td>ゆっくり回る。何も決めないときと同じ。</td></tr>
+<tr><td><code>facing(yawDegrees)</code></td><td>1 つの向きを見る。0 は見る人の方、90 は右、180 は向こう。</td></tr>
+<tr><td><code>withPitch(pitchDegrees)</code></td><td>上から（90 まで）・下から（-90 まで）見た姿にする。</td></tr>
+<tr><td><code>withScale(scale)</code></td><td>大きさ。0.1〜10。1 で箱に収まる。</td></tr>
+<tr><td><code>asStill()</code></td><td>どこも動かない。そのためにページを描き直すこともない。</td></tr>
 </tbody>
 </table>
 <h3><code>PageMenu</code></h3>
@@ -217,6 +231,7 @@
 <tr><td><code>document()</code></td><td>今の DOM。ページのスレッド（<code>post</code>・タイマー・リスナーの中）だけで使う。</td></tr>
 <tr><td><code>post(task)</code></td><td>ページのスレッドで動かす。</td></tr>
 <tr><td><code>requestAnimationFrame(callback)</code><br /><code>setTimeout(task, delayMs)</code><br /><code>setInterval(task, intervalMs)</code><br /><code>cancel(handle)</code></td><td>ブラウザと同じタイマー。ページと一緒に終わる。</td></tr>
+<tr><td><code>setEntityPose(elementId, pose)</code></td><td><code>&lt;mc-entity&gt;</code> の生き物の向き・大きさ・動くかどうか。</td></tr>
 <tr><td><code>setRunsWhenHidden(runs)</code></td><td>見えない間も、ページを動かし続ける。</td></tr>
 <tr><td><code>close()</code></td><td>閉じる。</td></tr>
 </tbody>
@@ -295,6 +310,7 @@
 <tr><td><code>addClass(id, cls)</code><br /><code>removeClass(id, cls)</code><br /><code>toggleClass(id, cls, enable)</code></td><td>要素のクラスを変える。</td></tr>
 <tr><td><code>onView(task)</code></td><td>ページのスレッドで、DOM の全体を使って動かす。</td></tr>
 <tr><td><code>getCanvas(canvasId)</code><br /><code>getScene(sceneId)</code></td><td><code>&lt;canvas&gt;</code> に描く・<code>&lt;mc-scene&gt;</code> にブロックを置く。</td></tr>
+<tr><td><code>setEntityPose(id, pose)</code></td><td><code>&lt;mc-entity&gt;</code> の生き物の向き・大きさ・動くかどうか。</td></tr>
 <tr><td><code>elementBounds(id)</code><br /><code>toScreenRect(webX, webY, webW, webH)</code><br /><code>getWebViewportBounds()</code><br /><code>getGuiScaleFactor()</code></td><td>場所と大きさ。CSS のピクセルと GUI の単位。</td></tr>
 <tr><td><code>getVirtualWidth()</code><br /><code>getVirtualHeight()</code></td><td>ページの大きさ（CSS のピクセル）。</td></tr>
 <tr><td><code>getWebSessionId()</code></td><td>セッションの ID。</td></tr>
@@ -426,14 +442,17 @@
 </tbody>
 </table>
 <h3><code>Hologram</code></h3>
-<p>空中に浮かぶページ。<code>Surfaces.hologram</code> に渡す。</p>
+<p>空中に浮かぶページ。<code>Surfaces.hologram</code> に渡す。<code>.client</code> でなく <code>com.nishiyu.enderframelib.api</code> にある。</p>
 <table>
 <thead><tr><th>呼び出し</th><th>すること</th></tr></thead>
 <tbody>
-<tr><td><code>new Hologram(sessionId, dimension, center, widthBlocks, heightBlocks, yawDegrees, billboard, maxDistance, interactive)</code></td><td>全ての部品を一度に渡す。ふつうは <code>Hologram.at</code> から始める。</td></tr>
-<tr><td><code>at(sessionId, center, widthBlocks, heightBlocks)</code></td><td>どのセッションを、どこに、どの大きさで出すか。</td></tr>
+<tr><td><code>new Hologram(sessionId, dimension, center, widthBlocks, heightBlocks, yawDegrees, pitchDegrees, rollDegrees, billboard, follows, maxDistance, interactive)</code></td><td>全ての部品を一度に渡す。ふつうは <code>Hologram.at</code> から始める。</td></tr>
+<tr><td><code>at(sessionId, center, widthBlocks, heightBlocks)</code></td><td>どのセッションを、どこに、どの大きさで出すか。まっすぐ立ち、南を向く。</td></tr>
 <tr><td><code>in(dimension)</code></td><td>このディメンションだけに出す。</td></tr>
 <tr><td><code>asBillboard()</code><br /><code>withYaw(yawDegrees)</code></td><td>いつもプレイヤーの方を向く・決まった向きにする。</td></tr>
+<tr><td><code>withTilt(pitchDegrees, rollDegrees)</code></td><td>傾ける。90 は天井から下向き、-60 は机。2 つ目の数で、時計回りに回す。</td></tr>
+<tr><td><code>centeredAt(center)</code></td><td>場所を変える。</td></tr>
+<tr><td><code>following(entity)</code></td><td>エンティティに付いて動く。中心は、その足元からの距離になる。</td></tr>
 <tr><td><code>withMaxDistance(maxDistance)</code></td><td>これより遠いと出さない。</td></tr>
 <tr><td><code>asInteractive()</code></td><td>プレイヤーが狙って押せる。</td></tr>
 </tbody>

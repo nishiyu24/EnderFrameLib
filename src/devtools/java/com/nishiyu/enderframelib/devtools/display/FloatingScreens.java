@@ -1,12 +1,15 @@
 package com.nishiyu.enderframelib.devtools.display;
 
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.server.Holograms;
 import com.nishiyu.enderframelib.server.HologramRegistry;
 import com.nishiyu.enderframelib.server.state.UIStateManager;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -57,8 +60,8 @@ public final class FloatingScreens {
         }
 
         HologramRegistry.ServerHologram toHologram() {
-            return new HologramRegistry.ServerHologram(id, dimension, sessionId(), x, y, z,
-                    widthBlocks, heightBlocks, yaw, billboard, true);
+            Hologram page = Hologram.at(sessionId(), position(), widthBlocks, heightBlocks).in(ResourceKey.create(Registries.DIMENSION, dimension)).withYaw(yaw).asInteractive();
+            return new HologramRegistry.ServerHologram(id, billboard ? page.asBillboard() : page);
         }
 
         public CompoundTag save() {
@@ -171,7 +174,7 @@ public final class FloatingScreens {
             return null;
         }
         s.setDirty();
-        Holograms.registerAndBroadcast(level, entry.toHologram());
+        Holograms.registerAndBroadcast(level.getServer(), entry.toHologram());
         return entry;
     }
 

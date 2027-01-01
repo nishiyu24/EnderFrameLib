@@ -2,34 +2,54 @@ package com.nishiyu.enderframelib.client.renderer;
 
 import com.nishiyu.enderframelib.client.SurfaceHit;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import com.nishiyu.enderframelib.client.ClientWebManager;
 import com.nishiyu.enderframelib.client.PageRequests;
 import com.nishiyu.enderframelib.client.SessionContext;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceGeometry;
-import com.nishiyu.enderframelib.api.client.Hologram;
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.loader.client.ClientEvents;
 import com.nishiyu.enderframelib.loader.client.WorldStage;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaterniond;
+import org.joml.Quaternionf;
+import org.joml.Vector3d;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 /** 空中に浮かぶ画面（ホログラム）の描画。登録は {@link com.nishiyu.enderframelib.api.client.Surfaces#hologram}。クライアントだけの状態で、保存・同期はしない。 */
 public final class HologramRenderer {
 
-    /** @param byServer サーバーが出したものか。サーバーは、自分が出したものだけを消せる（HUD の {@link HudList} と同じ） */
-    private record Shown(Hologram spec, boolean byServer) {}
+    private static final class Shown {
+        final Hologram spec;
+        /** サーバーが出したものか。サーバーは、自分が出したものだけを消せる（HUD の {@link HudList} と同じ）。 */
+        final boolean byServer;
+        /**
+         * 最後に描いたときの姿（{@code center} はワールドの場所）。エンティティに付いて動くものは、相手がいなければ null。照準もこれで解く（tick の中で
+         * 相手の場所を読み直すと、画面に出ている絵より 1 tick 先になり、押した所がずれる）。
+         */
+        volatile @Nullable Hologram placed;
+
+        Shown(Hologram spec, boolean byServer) {
+            this.spec = spec;
+            this.byServer = byServer;
+            placed = spec.follows() == null ? spec : null;
+        }
+    }
 
     private static final Map<String, Shown> HOLOGRAMS = new ConcurrentHashMap<>();
+    private static final EntityFinder ENTITIES = new EntityFinder();
 
     private HologramRenderer() {}
 
@@ -47,7 +67,7 @@ public final class HologramRenderer {
 
     private static void show(String id, Hologram spec, boolean byServer) {
         Minecraft mc = Minecraft.getInstance();
-        boolean here = spec.dimension() == null && mc != null && mc.level != null;
+        boolean here = spec.dimension() == null && spec.follows() == null && mc != null && mc.level != null;
         HOLOGRAMS.put(id, new Shown(here ? spec.in(mc.level.dimension()) : spec, byServer));
     }
 
@@ -57,22 +77,36 @@ public final class HologramRenderer {
 
     /** サーバーが、出したホログラムを消す（空なら、サーバーが出したもの全部）。クライアントの MOD のものには触らない。 */
     public static void clearFromServer(String id) {
-        HOLOGRAMS.entrySet().removeIf(e -> e.getValue().byServer() && (id.isEmpty() || id.equals(e.getKey())));
+        HOLOGRAMS.entrySet().removeIf(e -> e.getValue().byServer && (id.isEmpty() || id.equals(e.getKey())));
     }
 
     public static void clear() {
         HOLOGRAMS.clear();
+        ENTITIES.clear();
     }
 
-    /** {@code dimension} に置いたホログラム（ワールドに入る前に出したものは、どこにでもある）。 */
+    /** {@code dimension} に今あるホログラム（ワールドに入る前に出したものは、どこにでもある。相手のいない、付いて動くものは無い）。 */
     static List<Hologram> in(ResourceKey<Level> dimension) {
         if (HOLOGRAMS.isEmpty()) return List.of();
-        return HOLOGRAMS.values().stream().map(Shown::spec).filter(h -> h.dimension() == null || h.dimension() == dimension).toList();
+        return HOLOGRAMS.values().stream().map(shown -> shown.placed).filter(h -> h != null && (h.dimension() == null || h.dimension() == dimension)).toList();
+    }
+
+    /** エンティティに付いて動くものを、相手の足元 {@code feet} に合わせて置き直す（フレームごと、描く前に）。 */
+    static void follow(Function<UUID, @Nullable Vec3> feet) {
+        for (Shown shown : HOLOGRAMS.values()) {
+            if (shown.spec.follows() == null) continue;
+            Vec3 at = feet.apply(shown.spec.follows());
+            shown.placed = at != null ? shown.spec.centeredAt(at.add(shown.spec.center())) : null;
+        }
     }
 
     private static void draw(WorldStage stage) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        follow(id -> {
+            Entity entity = ENTITIES.find(mc.level, id);
+            return entity != null ? entity.getPosition(stage.partialTick(entity)) : null;
+        });
         List<Hologram> holograms = in(mc.level.dimension());
         if (holograms.isEmpty()) return;
         boolean drew = false;
@@ -85,14 +119,30 @@ public final class HologramRenderer {
     }
 
     /**
-     * ホログラムの面を必ず含む箱（ワールド座標）。面は中心を通る鉛直軸の回りに回る（ビルボードはカメラへ、
-     * そうでなければ {@code yawDegrees} へ）ので、水平方向は幅の半分を半径とする円を囲む。中身は
-     * {@link SurfaceRenderer#fit} で幅 × 高さの中に収まる。
+     * 面の向き: 正面（局所の +Z）・右（+X）・上（+Y）を、ワールドの向きへ回す。描くときも、照準の点を求めるときも、これ 1 つを使う。
+     *
+     * @param cameraYaw カメラの向き（度）。いつも見る人の方を向くものだけが使う
+     */
+    static Quaterniond turn(Hologram spec, float cameraYaw) {
+        // 見る人の方を向くものは、カメラの向きの逆へ回す（x を反転すると文字が裏向きになって消える）
+        double yaw = spec.billboard() ? -cameraYaw - 180.0 : -spec.yawDegrees();
+        return new Quaterniond().rotationY(Math.toRadians(yaw)).rotateX(Math.toRadians(spec.pitchDegrees())).rotateZ(Math.toRadians(-spec.rollDegrees()));
+    }
+
+    /**
+     * ホログラムの面を必ず含む箱（ワールド座標）。見る人の方を向くものは中心を通る鉛直軸の回りに回るので、水平方向は、傾けた面の角が届く円を囲む。
+     * 中身は {@link SurfaceRenderer#fit} で幅 × 高さの中に収まる。
      */
     static AABB bounds(Hologram spec) {
-        double hw = spec.widthBlocks() / 2.0, hh = spec.heightBlocks() / 2.0;
+        Quaterniond tilt = turn(spec.withYaw(0), 0); // 鉛直軸の回りの向きは、円にも縦の幅にも関わらない
+        double across = 0, up = 0;
+        for (int side = -1; side <= 1; side += 2) { // 向かいの角は、符号が逆なだけ
+            Vector3d corner = tilt.transform(new Vector3d(side * spec.widthBlocks() / 2.0, spec.heightBlocks() / 2.0, 0));
+            across = Math.max(across, Math.hypot(corner.x, corner.z));
+            up = Math.max(up, Math.abs(corner.y));
+        }
         Vec3 c = spec.center();
-        return new AABB(c.x - hw, c.y - hh, c.z - hw, c.x + hw, c.y + hh, c.z + hw).inflate(0.05);
+        return new AABB(c.x - across, c.y - up, c.z - across, c.x + across, c.y + up, c.z + across).inflate(0.05);
     }
 
     /**
@@ -149,7 +199,7 @@ public final class HologramRenderer {
 
     /**
      * 視線（{@code origin} から {@code look} 向きの直線）とホログラムの面の交点を、セッションのピクセル座標で返す。
-     * 裏側から・面の外・{@code reach} より遠くは {@code null}。{@link #render} の変換（Y 軸回り → 中心を原点）の逆。
+     * 裏側から・面の外・{@code reach} より遠くは {@code null}。{@link #render} の変換（{@link #turn} → 中心を原点）の逆。
      */
     static SurfaceHit pick(Hologram spec, Vec3 origin, Vec3 look, float cameraYaw, SessionContext session, double reach) {
         SurfaceHit hit = onPlane(spec, origin, look, cameraYaw, session, reach);
@@ -160,25 +210,17 @@ public final class HologramRenderer {
 
     /** {@link #pick(Hologram, Vec3, Vec3, float, SessionContext, double)} の、面の外の点も返す形。 */
     static SurfaceHit onPlane(Hologram spec, Vec3 origin, Vec3 look, float cameraYaw, SessionContext session, double reach) {
-        look = look.normalize();
-        double theta = Math.toRadians(spec.billboard() ? -cameraYaw - 180f : -spec.yawDegrees());
-        // 面の正面（局所の +Z）と右（局所の +X）を、回した後のワールドの向きにしたもの
-        double nx = Math.sin(theta), nz = Math.cos(theta);
-        double ex = Math.cos(theta), ez = -Math.sin(theta);
-        double denom = look.x * nx + look.z * nz;
-        if (denom > -1e-6) return null;
-        Vec3 toCenter = spec.center().subtract(origin);
-        double t = (toCenter.x * nx + toCenter.z * nz) / denom;
+        Quaterniond toFace = turn(spec, cameraYaw).conjugate();
+        Vector3d from = toFace.transform(new Vector3d(origin.x - spec.center().x, origin.y - spec.center().y, origin.z - spec.center().z));
+        Vector3d ray = toFace.transform(new Vector3d(look.x, look.y, look.z).normalize());
+        if (ray.z > -1e-6) return null; // 裏から見ている
+        double t = -from.z / ray.z;
         if (t <= 0 || t > Math.min(reach, spec.maxDistance())) return null;
 
-        double relX = origin.x + look.x * t - spec.center().x;
-        double relY = origin.y + look.y * t - spec.center().y;
-        double relZ = origin.z + look.z * t - spec.center().z;
         SurfaceGeometry geometry = SurfaceRenderer.fit(session, spec.widthBlocks(), spec.heightBlocks()).content();
-        double u = relX * ex + relZ * ez;
-        double pixelX = u * geometry.pixelsPerBlock() + geometry.virtualW() / 2.0;
-        double pixelY = geometry.virtualH() / 2.0 - relY * geometry.pixelsPerBlock();
-        return new SurfaceHit(spec.sessionId(), pixelX, pixelY, null, t * look.length());
+        double pixelX = (from.x + ray.x * t) * geometry.pixelsPerBlock() + geometry.virtualW() / 2.0;
+        double pixelY = geometry.virtualH() / 2.0 - (from.y + ray.y * t) * geometry.pixelsPerBlock();
+        return new SurfaceHit(spec.sessionId(), pixelX, pixelY, null, t);
     }
 
     private static boolean render(Hologram spec, PoseStack poseStack, MultiBufferSource buffer, Camera camera) {
@@ -197,12 +239,7 @@ public final class HologramRenderer {
         poseStack.pushPose();
         poseStack.translate(offset.x, offset.y, offset.z);
         float scale = geometry.scale();
-        if (spec.billboard()) {
-            // 正面（+Z）がカメラの方を向くように、カメラの向きの逆へ回す（x を反転すると文字が裏向きになって消える）
-            poseStack.mulPose(Axis.YP.rotationDegrees(-camera.getYRot() - 180f));
-        } else {
-            poseStack.mulPose(Axis.YP.rotationDegrees(-spec.yawDegrees()));
-        }
+        poseStack.mulPose(new Quaternionf(turn(spec, camera.getYRot())));
         poseStack.scale(scale, -scale, scale);
         poseStack.translate(-geometry.virtualW() / 2.0, -geometry.virtualH() / 2.0, 0);
 

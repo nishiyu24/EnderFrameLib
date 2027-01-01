@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
  * レシピの画面へ行って戻り（recipe。JEI が要る）、ワールドに貼った画面の色と前後関係を画素で見て、描き直しの回数を数える（world）。ページの寿命
  * （{@link PagesCheck}。pages。ほかの MOD は要らない）も見る。trackers は {@link TrackersCheck}（追跡表示。EF3-3）、screens は
  * {@link ScreensCheck}（ワールドに置いた画面の描き直しと細かさ。EF3-2）、resting は {@link RestCheck}（要らないページを動かさないこと。EF3-1）、
- * input は {@link InputCheck}（ワールドの画面への入力。EF5-1）、container は {@link ContainerCheck}（アイテムの枠のある画面。EF7-3）、
+ * input は {@link InputCheck}（ワールドの画面への入力。EF5-1）、tilt は {@link TiltCheck}（傾けた・付いて動くホログラムと、止めたエンティティ。EF14-2）、container は {@link ContainerCheck}（アイテムの枠のある画面。EF7-3）、
  * typing と keys は {@link TypingCheck}（ページの欄に打つこと。EF7-3）、duo は {@link DuoCheck}（専用サーバーに 2 人。EF7-3）、join は {@link JoinCheck}（EnderFrameLib の無いサーバー。EF10-1）、
  * settings は {@link SettingsCheck}（プレイヤーの設定。EF5-2）、notices は {@link NoticesCheck}（画像が出ない理由の知らせ。EF5-3）、speech は {@link SpeechCheck}（日本語の表示と読み上げ。EF5-6）、
  * reload は {@link ReloadCheck}（ファイルを直したらすぐ替わること。EF6-1）、jei は {@link JeiCheck}（JEI との連携。EF6-5。JEI が要る）、
@@ -71,12 +71,30 @@ public final class CompatCheck {
         t.start();
     }
 
+    private static volatile @Nullable Runnable atFrameEnd;
+
+    /** 次のフレームを描き終えた所で、{@code task} に聞く。{@link #on} と違い、絵と、動いているものの位置が、同じ時刻のものになる。 */
+    static <T> T atFrameEnd(java.util.function.Supplier<T> task) {
+        java.util.concurrent.CompletableFuture<T> out = new java.util.concurrent.CompletableFuture<>();
+        atFrameEnd = () -> {
+            try {
+                out.complete(task.get());
+            } catch (RuntimeException e) {
+                out.completeExceptionally(e);
+            }
+        };
+        return out.join();
+    }
+
     /** 1 フレームが終わった。 */
     static void frame() {
         long now = System.nanoTime();
         longestGap.accumulateAndGet(now - lastFrame, Math::max);
         lastFrame = now;
         FRAMES.incrementAndGet();
+        Runnable run = atFrameEnd;
+        atFrameEnd = null;
+        if (run != null) run.run();
     }
 
     // ------------------------------------------------------------------ ツール（スクリプトのスレッドから、Minecraft に触る所だけを渡す）
@@ -149,6 +167,7 @@ public final class CompatCheck {
             if (ASKED.contains("busy")) BusyCheck.run();
             if (ASKED.contains("memory")) MemoryCheck.run();
             if (ASKED.contains("input")) InputCheck.run();
+            if (ASKED.contains("tilt")) TiltCheck.run();
             if (ASKED.contains("container")) ContainerCheck.run();
             if (ASKED.contains("typing")) TypingCheck.run();
             if (ASKED.contains("keys")) TypingCheck.byHand();

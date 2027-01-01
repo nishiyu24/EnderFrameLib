@@ -2,12 +2,14 @@ package com.nishiyu.enderframelib.gametest;
 
 import com.nishiyu.enderframelib.EnderFrameLib;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.network.StopViewingC2SPacket;
 import com.nishiyu.enderframelib.network.SubscribeC2SPacket;
 import com.nishiyu.enderframelib.network.WatchEntitiesC2SPacket;
 import com.nishiyu.enderframelib.server.EnderFrameServerState;
 import com.nishiyu.enderframelib.server.HologramRegistry;
+import com.nishiyu.enderframelib.server.Holograms;
 import com.nishiyu.enderframelib.server.ServerPayloadHandler;
 import com.nishiyu.enderframelib.server.ServerPubSubManager;
 import com.nishiyu.enderframelib.server.UiRequests;
@@ -19,8 +21,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -48,6 +54,32 @@ public class SessionLifecycleGameTest {
         helper.assertTrue(HologramRegistry.count() == 0, "a removed hologram came back");
         UiRequests.request(player, "holo_saved_holo");
         helper.assertTrue(UIStateManager.find("holo_saved_holo") == null, "the page of a removed hologram came back");
+        finish(helper, player);
+    }
+
+    /**
+     * エンティティに付いて動くホログラム（EF14-2）: 起動し直しても相手を覚えていて、相手が死ねば、ページごと消える。プレイヤーが死んでも残る（生き返る）。
+     */
+    @GameTest(template = "empty_floor", batch = "following_hologram", timeoutTicks = 100)
+    public static void aHologramGoesWithTheMobItFollows(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerPlayer player = player(helper);
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(1, 2, 1)), other = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(2, 2, 1));
+        Hologram tag = Hologram.at("holo_pig_tag", new Vec3(0, 1.5, 0), 1f, 0.5f).asBillboard();
+        Holograms.loadOwnPage(server, "pig_tag", ResourceLocation.parse("enderframelib:animation_test"), 320, 160);
+        Holograms.spawn(helper.getLevel(), "pig_tag", tag.following(pig));
+        Holograms.spawn(helper.getLevel(), "own_tag", tag.following(player));
+        restart(server);
+        helper.assertTrue(HologramRegistry.all().stream().anyMatch(h -> pig.getUUID().equals(h.page().follows())), "the entity was not saved: " + HologramRegistry.all());
+
+        other.discard();
+        Holograms.entityGone(server, player);
+        helper.assertTrue(HologramRegistry.ids().containsAll(java.util.Set.of("pig_tag", "own_tag")), "gone too early: " + HologramRegistry.ids());
+        pig.discard();
+        helper.assertTrue(HologramRegistry.ids().equals(java.util.Set.of("own_tag")), "after the pig: " + HologramRegistry.ids());
+        restart(server);
+        helper.assertTrue(HologramRegistry.ids().equals(java.util.Set.of("own_tag")), "it came back: " + HologramRegistry.ids());
+        Holograms.remove(server, "own_tag");
         finish(helper, player);
     }
 

@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.server.HologramRegistry.ServerHologram;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import net.minecraft.commands.CommandSourceStack;
@@ -240,7 +241,9 @@ public final class HologramCommands {
             OrientationSpec orient,
             boolean interactive
     ) {
-        Holograms.spawn(source.getLevel(), id, sessionId, pos, widthBlocks, heightBlocks, orient.billboard() ? null : orient.yaw(), interactive);
+        Hologram page = Hologram.at(sessionId, pos, widthBlocks, heightBlocks).withYaw(orient.yaw());
+        if (orient.billboard()) page = page.asBillboard();
+        Holograms.spawn(source.getLevel(), id, interactive ? page.asInteractive() : page);
 
         Replies.done(source, "hologram.spawned", id, place(pos.x, pos.y, pos.z), sessionId);
         return 1;
@@ -271,7 +274,9 @@ public final class HologramCommands {
         }
         MutableComponent list = Replies.text("hologram.list", HologramRegistry.count()).copy();
         for (ServerHologram h : HologramRegistry.all()) {
-            list.append("\n").append(Replies.text("hologram.list.row", h.id(), h.dimension(), place(h.x(), h.y(), h.z()), h.widthBlocks(), h.heightBlocks(), h.sessionId()));
+            Hologram page = h.page();
+            Object where = page.dimension() != null ? page.dimension().location() : page.follows(); // 付いて動くものは、相手の UUID と、そこからの距離
+            list.append("\n").append(Replies.text("hologram.list.row", h.id(), where, place(page.center().x, page.center().y, page.center().z), page.widthBlocks(), page.heightBlocks(), page.sessionId()));
         }
         source.sendSuccess(() -> list, false);
         return HologramRegistry.count();

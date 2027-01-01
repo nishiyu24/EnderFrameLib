@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.nishiyu.enderframelib.api.client.Hologram;
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceDetail;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.Direction;

@@ -8,6 +8,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.IEventBus;
@@ -15,6 +16,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.ChunkWatchEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -65,6 +67,16 @@ public final class ServerEvents {
 
     /** {@code /reload} が、全ての MOD の分まで済んだ（人がサーバーに入ったときには呼ばれない）。 */
     public void datapacksReloaded(Runnable run) { bus.addListener((OnDatapackSyncEvent e) -> { if (e.getPlayer() == null) run.run(); }); }
+
+    // ------------------------------------------------------------------ エンティティ
+
+    /** エンティティが、死ぬか消されて、もう戻らない（チャンクと一緒に読み込みから外れただけ・別のディメンションへ移っただけのときは呼ばれない）。 */
+    public void entityGone(BiConsumer<ServerLevel, Entity> run) {
+        bus.addListener((EntityLeaveLevelEvent e) -> {
+            Entity.RemovalReason why = e.getEntity().getRemovalReason();
+            if (e.getLevel() instanceof ServerLevel level && why != null && why.shouldDestroy()) run.accept(level, e.getEntity());
+        });
+    }
 
     // ------------------------------------------------------------------ プレイヤー
 

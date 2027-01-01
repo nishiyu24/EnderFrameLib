@@ -20,7 +20,7 @@
 <h1>API 一览</h1>
 <p class="intro">EnderFrameLib 的所有公开类型及其调用，每项一行说明。完整说明见 IDE 中显示的 Javadoc（英文）。</p>
 <p class="languages"><a href="api.html" lang="en">English</a> · <a href="api.ja.html" lang="ja">日本語</a> · 中文</p>
-<p>这里的所有类型都在 <code>com.nishiyu.enderframelib.api</code> 之下：客户端类型在 <code>.client</code>，设置在 <code>.config</code>，<code>UIState</code> 在 <code>.state</code>。其他包在任何版本中都可能改变。</p>
+<p>这里的所有类型都在 <code>com.nishiyu.enderframelib.api</code> 之下：客户端类型在 <code>.client</code>，设置在 <code>.config</code>，<code>UIState</code> 和 <code>EntityPose</code> 在 <code>.state</code>。其他包在任何版本中都可能改变。</p>
 <p>初次使用请先阅读<a href="getting-started.zh.html">入门</a>。完整示例见<a href="recipes.zh.html">常见做法</a>；页面的 HTML 与 CSS 见 <a href="ai-guide.md">AI 指南</a>（英文，人也可以阅读）。</p>
 <h2 id="server">服务器端</h2>
 <h3><code>EnderFrameAPI</code></h3>
@@ -114,6 +114,7 @@
 <tr><td><code>getString(key)</code><br /><code>getInt(key, defaultValue)</code><br /><code>getLong(key, defaultValue)</code><br /><code>getDouble(key, defaultValue)</code><br /><code>getBoolean(key, defaultValue)</code></td><td>以该类型返回的数值。</td></tr>
 <tr><td><code>snapshot()</code></td><td>所有数值的副本。</td></tr>
 <tr><td><code>toCompoundTag()</code><br /><code>load(tag)</code></td><td>把所有数值转成 NBT，以及从 NBT 恢复。用于保存。</td></tr>
+<tr><td><code>setEntityPose(elementId, pose)</code></td><td><code>&lt;mc-entity&gt;</code> 中生物的朝向、大小以及是否活动。传入 <code>null</code> 则重新旋转。随数值一起发送和保存。</td></tr>
 <tr><td><code>onAction(actionName, handler)</code></td><td>玩家点击 <code>onclick="server:名称"</code> 时执行。值为 <code>payload.getString("Value")</code>。它来自客户端，务必检查。</td></tr>
 <tr><td><code>setAccessValidator(validator)</code></td><td>每次动作之前的检查。</td></tr>
 <tr><td><code>dispatchAction(actionName, player, payload)</code></td><td>如同玩家点击一样执行动作的处理。</td></tr>
@@ -128,6 +129,19 @@
 <tr><td><code>hasChanges()</code><br /><code>flush()</code></td><td>是否有待发送的更改，以及立即发送。通常在每个 tick 结束时发送。</td></tr>
 <tr><td><code>templateId()</code><br /><code>instanceId()</code></td><td>页面的名称。</td></tr>
 <tr><td><code>close()</code><br /><code>isClosed()</code></td><td>为所有人关闭页面，以及是否已关闭。关闭后的状态不能再使用。</td></tr>
+</tbody>
+</table>
+<h3><code>EntityPose</code></h3>
+<p><code>&lt;mc-entity&gt;</code> 中生物的姿态，传给 <code>setEntityPose</code>。不设置时会缓慢旋转。</p>
+<table>
+<thead><tr><th>调用</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>new EntityPose(yawDegrees, pitchDegrees, scale, turning, still)</code></td><td>一次给出全部内容。通常从 <code>facing</code> 开始。</td></tr>
+<tr><td><code>TURNING</code></td><td>缓慢旋转，与不设置时相同。</td></tr>
+<tr><td><code>facing(yawDegrees)</code></td><td>看向一个方向：0 朝向观看者，90 朝右，180 背对。</td></tr>
+<tr><td><code>withPitch(pitchDegrees)</code></td><td>从上方（最大 90）或从下方（最小 -90）观看。</td></tr>
+<tr><td><code>withScale(scale)</code></td><td>放大或缩小，0.1 到 10。1 正好放入框内。</td></tr>
+<tr><td><code>asStill()</code></td><td>完全不动，页面也不会因它而重新绘制。</td></tr>
 </tbody>
 </table>
 <h3><code>PageMenu</code></h3>
@@ -217,6 +231,7 @@
 <tr><td><code>document()</code></td><td>实时 DOM。只能在页面的线程中使用：<code>post</code>、定时器或监听器内。</td></tr>
 <tr><td><code>post(task)</code></td><td>在页面的线程上执行。</td></tr>
 <tr><td><code>requestAnimationFrame(callback)</code><br /><code>setTimeout(task, delayMs)</code><br /><code>setInterval(task, intervalMs)</code><br /><code>cancel(handle)</code></td><td>与浏览器相同的定时器，随页面结束。</td></tr>
+<tr><td><code>setEntityPose(elementId, pose)</code></td><td><code>&lt;mc-entity&gt;</code> 中生物的朝向、大小以及是否活动。</td></tr>
 <tr><td><code>setRunsWhenHidden(runs)</code></td><td>页面不可见时仍继续运行。</td></tr>
 <tr><td><code>close()</code></td><td>关闭。</td></tr>
 </tbody>
@@ -295,6 +310,7 @@
 <tr><td><code>addClass(id, cls)</code><br /><code>removeClass(id, cls)</code><br /><code>toggleClass(id, cls, enable)</code></td><td>修改元素的类。</td></tr>
 <tr><td><code>onView(task)</code></td><td>在页面的线程上使用整个 DOM 执行。</td></tr>
 <tr><td><code>getCanvas(canvasId)</code><br /><code>getScene(sceneId)</code></td><td>在 <code>&lt;canvas&gt;</code> 上绘制，以及填充 <code>&lt;mc-scene&gt;</code>。</td></tr>
+<tr><td><code>setEntityPose(id, pose)</code></td><td><code>&lt;mc-entity&gt;</code> 中生物的朝向、大小以及是否活动。</td></tr>
 <tr><td><code>elementBounds(id)</code><br /><code>toScreenRect(webX, webY, webW, webH)</code><br /><code>getWebViewportBounds()</code><br /><code>getGuiScaleFactor()</code></td><td>位置和大小：CSS 像素与 GUI 单位。</td></tr>
 <tr><td><code>getVirtualWidth()</code><br /><code>getVirtualHeight()</code></td><td>页面大小（CSS 像素）。</td></tr>
 <tr><td><code>getWebSessionId()</code></td><td>会话的 ID。</td></tr>
@@ -426,14 +442,17 @@
 </tbody>
 </table>
 <h3><code>Hologram</code></h3>
-<p>悬浮页面，传给 <code>Surfaces.hologram</code>。</p>
+<p>悬浮页面，传给 <code>Surfaces.hologram</code>。它在 <code>com.nishiyu.enderframelib.api</code> 中，而不在 <code>.client</code> 中。</p>
 <table>
 <thead><tr><th>调用</th><th>作用</th></tr></thead>
 <tbody>
-<tr><td><code>new Hologram(sessionId, dimension, center, widthBlocks, heightBlocks, yawDegrees, billboard, maxDistance, interactive)</code></td><td>一次给出全部内容。通常从 <code>Hologram.at</code> 开始。</td></tr>
-<tr><td><code>at(sessionId, center, widthBlocks, heightBlocks)</code></td><td>哪个会话、在哪里、多大。</td></tr>
+<tr><td><code>new Hologram(sessionId, dimension, center, widthBlocks, heightBlocks, yawDegrees, pitchDegrees, rollDegrees, billboard, follows, maxDistance, interactive)</code></td><td>一次给出全部内容。通常从 <code>Hologram.at</code> 开始。</td></tr>
+<tr><td><code>at(sessionId, center, widthBlocks, heightBlocks)</code></td><td>哪个会话、在哪里、多大。竖直放置，朝南。</td></tr>
 <tr><td><code>in(dimension)</code></td><td>仅在该维度中。</td></tr>
 <tr><td><code>asBillboard()</code><br /><code>withYaw(yawDegrees)</code></td><td>始终面向玩家，或固定朝向。</td></tr>
+<tr><td><code>withTilt(pitchDegrees, rollDegrees)</code></td><td>使其倾斜：90 是从天花板朝下，-60 是桌面。第二个数字使其顺时针转动。</td></tr>
+<tr><td><code>centeredAt(center)</code></td><td>移动位置。</td></tr>
+<tr><td><code>following(entity)</code></td><td>跟随一个实体移动。此时中心从它的脚下算起。</td></tr>
 <tr><td><code>withMaxDistance(maxDistance)</code></td><td>超过该距离则隐藏。</td></tr>
 <tr><td><code>asInteractive()</code></td><td>玩家可以瞄准并点击。</td></tr>
 </tbody>

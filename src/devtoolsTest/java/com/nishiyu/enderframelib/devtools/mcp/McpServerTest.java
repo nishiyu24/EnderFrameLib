@@ -112,8 +112,8 @@ class McpServerTest {
     @Test
     @DisplayName("手引きは、ゲームが無くても、全文か 1 つの節で読める。無い節は、ある節の名前と一緒に断る（EF13-6）")
     void theGuideNeedsNoGame() throws Exception {
-        String whole = Files.readString(Path.of("docs/ai-guide.md"));
-        assertEquals(whole.replace("\r\n", "\n"), McpMain.read(GuideTool.FILE).replace("\r\n", "\n"), "JAR に入る物");
+        String whole = Files.readString(Path.of("docs/ai-guide.md")).replace("\r\n", "\n"); // Windows の git が取り出した物は CRLF
+        assertEquals(whole, McpMain.read(GuideTool.FILE).replace("\r\n", "\n"), "JAR に入る物");
         GuideTool guide = new GuideTool(whole, new GameLink(Path.of("build", "no-such-game"), "9.9")::call);
         assertEquals(whole, text(guide.call("guide", Map.of())));
         String css = text(guide.call("guide", Map.of("part", "css")));

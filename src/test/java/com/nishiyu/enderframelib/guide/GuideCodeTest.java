@@ -27,7 +27,7 @@ class GuideCodeTest {
     private static final Pattern IMPORT = Pattern.compile("^import .*;\\n", Pattern.MULTILINE), CLASS = Pattern.compile("^(?:public |final |abstract )*class ", Pattern.MULTILINE);
 
     /** 短い例が、書かずに使ってよい型。 */
-    private static final List<String> USUAL = List.of("com.mojang.blaze3d.vertex.PoseStack", "com.nishiyu.enderframelib.api.*", "com.nishiyu.enderframelib.api.client.*", "com.nishiyu.enderframelib.api.state.UIState",
+    private static final List<String> USUAL = List.of("com.mojang.blaze3d.vertex.PoseStack", "com.nishiyu.enderframelib.api.*", "com.nishiyu.enderframelib.api.client.*", "com.nishiyu.enderframelib.api.state.*",
             "com.nishiyu.enderframelib.api.template.*", "java.util.*", "net.minecraft.client.gui.screens.inventory.InventoryScreen", "net.minecraft.client.renderer.MultiBufferSource",
             "net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider", "net.minecraft.commands.Commands", "net.minecraft.core.BlockPos", "net.minecraft.network.chat.Component",
             "net.minecraft.resources.ResourceLocation", "net.minecraft.server.level.ServerPlayer", "net.minecraft.tags.ItemTags", "net.minecraft.world.inventory.Slot", "net.minecraft.world.item.*",

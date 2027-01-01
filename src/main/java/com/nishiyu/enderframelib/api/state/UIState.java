@@ -108,6 +108,16 @@ public interface UIState extends AutoCloseable {
     boolean getBoolean(@NotNull String key, boolean defaultValue);
 
     /**
+     * Sets where the creature in an {@code <mc-entity>} of the page looks, how big it is and whether it moves. {@code null} lets it
+     * turn again. It is sent, and saved by {@link #toCompoundTag()}, with the values, under a key of its own.
+     *
+     * @param elementId the {@code id} of the {@code <mc-entity>}
+     * @return this state, for chaining
+     */
+    @NotNull
+    UIState setEntityPose(@NotNull String elementId, @Nullable EntityPose pose);
+
+    /**
      * Returns an immutable snapshot of all values.
      */
     @NotNull

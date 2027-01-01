@@ -3,6 +3,7 @@ package com.nishiyu.enderframelib.client.boot;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.nishiyu.enderframelib.api.ClientSession;
 import com.nishiyu.enderframelib.api.EnderFrameClientAPI;
+import com.nishiyu.enderframelib.api.state.EntityPose;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.client.ClientLocalEnvProvider;
 import com.nishiyu.enderframelib.client.ClientScheduler;
@@ -142,6 +143,12 @@ public final class EnderFrameClientAPIImpl implements EnderFrameClientAPI {
         @Override
         public boolean cancel(int handle) {
             return ClientScheduler.cancel(handle);
+        }
+
+        @Override
+        public void setEntityPose(String elementId, @Nullable EntityPose pose) {
+            SessionContext session = ClientWebManager.getSession(id);
+            if (session != null) session.stateStore().entityPose(elementId, pose);
         }
 
         @Override

@@ -1,7 +1,9 @@
 package com.nishiyu.enderframelib.api;
 
+import com.nishiyu.enderframelib.api.state.EntityPose;
 import io.github.bulixengine.web.Document;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 
@@ -55,6 +57,13 @@ public interface ClientSession {
      */
     @ApiStatus.AvailableSince("2.0")
     void setRunsWhenHidden(boolean runs);
+
+    /**
+     * Sets where the creature in the {@code <mc-entity>} with this id looks, how big it is and whether it moves. {@code null} lets it
+     * turn again. May be called from any thread; does nothing when the session is closed.
+     */
+    @ApiStatus.AvailableSince("2.0")
+    void setEntityPose(String elementId, @Nullable EntityPose pose);
 
     /** Closes the session, dropping its DOM and timers. */
     void close();

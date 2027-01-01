@@ -1,12 +1,14 @@
 package com.nishiyu.enderframelib.client.renderer;
 
-import com.nishiyu.enderframelib.api.client.Hologram;
+import com.nishiyu.enderframelib.api.Hologram;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,6 +31,23 @@ class HologramCullTest {
         assertFalse(f.isVisible(HologramRenderer.bounds(Hologram.at("a", new Vec3(60, 64, -5), 2f, 1.125f))), "真横の画面外");
         // 中心（距離 5 で左へ 7）は画面外でも、右の端（左へ 5）が入っていれば描く。水平の半画角は約 51 度
         assertTrue(f.isVisible(HologramRenderer.bounds(Hologram.at("a", new Vec3(-7, 64, -5), 4f, 1f))), "端が入る大きな面");
+    }
+
+    /** 傾けた面の角も箱に入り、傾けない面の箱は、高さの分だけ（余分に大きいと、画面の外のページまで描く）。EF14-2 */
+    @Test
+    void boundsContainTheFaceAtAnyTilt() {
+        Hologram base = Hologram.at("a", new Vec3(3, 70, -4), 2f, 1f);
+        assertEquals(1.1, HologramRenderer.bounds(base).getYsize(), 1e-6, "傾けない面");
+        assertEquals(0.1, HologramRenderer.bounds(base.withTilt(90, 0)).getYsize(), 1e-6, "寝かせた面");
+        assertEquals(2.1, HologramRenderer.bounds(base.withTilt(0, 90)).getYsize(), 1e-6, "縦にした面");
+        for (float yaw = 0; yaw < 360; yaw += 40) for (float pitch = -90; pitch <= 90; pitch += 30) for (float roll = -180; roll < 180; roll += 40) {
+            Hologram h = base.withYaw(yaw).withTilt(pitch, roll);
+            AABB box = HologramRenderer.bounds(h);
+            for (int sx = -1; sx <= 1; sx += 2) for (int sy = -1; sy <= 1; sy += 2) {
+                Vector3d corner = HologramRenderer.turn(h, 0).transform(new Vector3d(sx, sy * 0.5, 0));
+                assertTrue(box.contains(h.center().add(corner.x, corner.y, corner.z)), h + " の角 " + corner);
+            }
+        }
     }
 
     @Test

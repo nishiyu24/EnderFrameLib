@@ -113,7 +113,7 @@ public final class SessionContext {
         this.dpr = size.dpr();
         this.viewDpr = size.dpr();
         this.frame = SessionFrame.empty(size.width(), size.height());
-        this.liveContent = new LiveHostContent(sessionId);
+        this.liveContent = new LiveHostContent(sessionId, id -> stateStore().entityPose(id));
         // ストアを先に作る: ビューは作る途中で空の文書を入れ、その前の文書の片付け（{@link #onClose}）を呼ぶ
         this.stateStore = new ReactiveStateStore(sessionId, this::view, task -> onLogic(work.timed(WorkPart.VALUES, task)), problems);
         // 入力の部品も先に作る: ビューが作る途中で入れる最初の空の文書にもリスナーを付ける（M6f-7E）

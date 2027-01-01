@@ -1,5 +1,7 @@
 package com.nishiyu.enderframelib.kubejs;
 
+import com.nishiyu.enderframelib.api.state.EntityPose;
+import com.nishiyu.enderframelib.resource.EntityPoses;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import dev.latvian.mods.kubejs.script.KubeJSContext;
 import dev.latvian.mods.kubejs.typings.Info;
@@ -12,6 +14,8 @@ import java.util.function.Consumer;
 
 /** スクリプトから見た 1 つのページ。サーバーのスクリプトのページ（{@link ServerScriptPage}）と、クライアントのスクリプトのページ（{@link ClientScriptPage}）で、同じ書き方にする。 */
 public abstract class ScriptPage {
+    private static final Set<String> ENTITY_KEYS = Set.of("yaw", "pitch", "scale", "still");
+
     ScriptPage() {}
 
     @Info("The name of the page, such as 'mypack:shop'. A page made from HTML has its id here.")
@@ -39,6 +43,20 @@ public abstract class ScriptPage {
     }
 
     abstract void store(String key, @Nullable Object value);
+
+    @Info("Sets how the creature in <mc-entity id=\"guard\"> stands: page.entity('guard', {yaw: 30, pitch: 15, scale: 1.2, still: true}). yaw is where it looks: 0 at the viewer, 90 to the right. With yaw it does not turn; with still nothing of it moves. page.entity('guard', null) lets it turn again.")
+    public ScriptPage entity(KubeJSContext cx, String id, @Nullable Map<String, Object> options) {
+        EntityPose pose = options == null ? null : ScriptCall.checked(cx, () -> pose(new ScriptOptions("an entity", ENTITY_KEYS, options)));
+        String key = ScriptCall.checked(cx, () -> EntityPoses.key(id));
+        if (!isClosed()) store(key, EntityPoses.text(pose));
+        return this;
+    }
+
+    private static EntityPose pose(ScriptOptions given) {
+        EntityPose pose = given.has("yaw") ? EntityPose.facing(given.number("yaw", 0)) : EntityPose.TURNING;
+        pose = pose.withPitch(given.number("pitch", pose.pitchDegrees())).withScale(given.number("scale", pose.scale()));
+        return given.flag("still", false) ? pose.asStill() : pose;
+    }
 
     @Info("The value of this key, or null.")
     public @Nullable Object get(String key) { return getValues().get(key); }

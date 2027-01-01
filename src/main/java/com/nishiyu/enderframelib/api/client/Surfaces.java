@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.api.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;

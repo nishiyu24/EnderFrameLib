@@ -187,6 +187,15 @@ Surfaces.hologram(&quot;lobby&quot;, Hologram.at(&quot;lobby&quot;, new Vec3(x, 
 // make the hologram a menu you aim at and click (hover, buttons, drags; a text field opens the same invisible input as on a block screen)
 Surfaces.hologram(&quot;lobby&quot;, Hologram.at(&quot;lobby&quot;, pos, 2f, 1.125f).asBillboard().asInteractive());
 </code></pre>
+<p>A hologram stands upright and faces south until you turn it. <code>withYaw(90)</code> faces west, and <code>withTilt</code> lets it face up or
+down, as the head of a player does: 90 straight down, -90 straight up. A click lands where the player aims, however the page is tilted:</p>
+<pre><code class="language-java">Surfaces.hologram(&quot;desk&quot;, Hologram.at(&quot;desk&quot;, pos, 1f, 1f).withYaw(180).withTilt(-60, 0).asInteractive()); // a desk you look down on
+Surfaces.hologram(&quot;map&quot;, Hologram.at(&quot;map&quot;, pos, 3f, 3f).withTilt(90, 0));                                // under a ceiling
+</code></pre>
+<p><code>following(entity)</code> keeps it with an entity. The center is then counted from the feet of the entity, and the hologram does not turn with it.
+While the entity is not there for the player, it is neither drawn nor clicked:</p>
+<pre><code class="language-java">Surfaces.hologram(&quot;name&quot;, Hologram.at(&quot;name&quot;, new Vec3(0, 2.6, 0), 2f, 0.5f).following(boss).asBillboard());
+</code></pre>
 <p>A hologram fades out where it looks too small to make out, like a block screen. <code>withMaxDistance(32)</code> also hides it beyond a
 distance, however big it looks. It stays in the dimension the player is in when you show it. Name another one with
 <code>Hologram.in(Level.NETHER)</code>. In every other dimension it is neither drawn nor clicked, and it is back when the player
@@ -238,8 +247,16 @@ state.set(&quot;ore&quot;, &quot;minecraft:iron_ore&quot;).set(&quot;helper&quot
 with the wheel, and get the first view back with the right button; <code>auto-rotate=&quot;true&quot;</code> turns it slowly. Every block has its default state. For
 other states, labels and highlights, fill the scene from a screen of your own on the client: <code>getScene(&quot;id&quot;)</code>.</li>
 <li><strong><code>&lt;img src=&quot;item:…&quot;&gt;</code></strong> shows an item as in an inventory slot, blocks in 3D. Set an <code>ItemStack</code> as the value to keep its count and enchantments.</li>
-<li><strong><code>&lt;mc-entity&gt;</code></strong> shows a creature that turns slowly.</li>
+<li><strong><code>&lt;mc-entity&gt;</code></strong> shows a creature that turns slowly, or stands as you say.</li>
 </ul>
+<p>Give the <code>&lt;mc-entity&gt;</code> an <code>id</code> and say where it looks. 0 looks at the viewer, 90 to the right of the page. The pose travels
+with the values of the page, so a player who opens it later sees the same:</p>
+<pre><code class="language-java">state.setEntityPose(&quot;guard&quot;, EntityPose.facing(30).withScale(1.2f).asStill()); // &lt;mc-entity id=&quot;guard&quot; entity=&quot;minecraft:villager&quot;&gt;
+state.setEntityPose(&quot;guard&quot;, null);                                             // turns again
+</code></pre>
+<p>A page is drawn again in every frame while a creature on it moves. <code>asStill()</code> stops it, and the page then costs nothing while
+nothing else changes: use it for lists of creatures and for pages in the world. A screen of your own on the client and a
+<code>ClientSession</code> have <code>setEntityPose</code> too.</p>
 <p>The sample mod <a href="../examples/tiny-quarry/README.md">examples/tiny-quarry</a> uses all three: its quarry grows on the page with every upgrade.</p>
 </article>
 </main>

@@ -3,7 +3,7 @@ package com.nishiyu.enderframelib.client.boot;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.nishiyu.enderframelib.api.WebScreenBlockEntity;
 import com.nishiyu.enderframelib.api.client.ClientSupport;
-import com.nishiyu.enderframelib.api.client.Hologram;
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
 import com.nishiyu.enderframelib.api.client.PartSupport;
 import com.nishiyu.enderframelib.api.client.ScreenHooks;

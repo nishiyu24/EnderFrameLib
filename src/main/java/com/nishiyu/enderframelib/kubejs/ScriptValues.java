@@ -70,6 +70,13 @@ final class ScriptValues {
         };
     }
 
+    /** 包みと {@code undefined} を外した値。 */
+    static @Nullable Object unwrapped(@Nullable Object value) {
+        Object bare = value;
+        while (bare instanceof Wrapper wrapped) bare = wrapped.unwrap();
+        return bare instanceof Undefined ? null : bare;
+    }
+
     private static Object whole(double number) {
         if (number != Math.rint(number) || Math.abs(number) > MAX_WHOLE) return number;
         return number == (int) number ? (Object) (int) number : (Object) (long) number;

@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.kubejs;
 
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.loader.Loader;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlock;
 import com.nishiyu.enderframelib.api.template.EnderScreenBlockEntity;
@@ -21,6 +22,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -28,13 +30,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.function.Consumer;
 
 /** サーバーのスクリプトの {@code EnderFrame}。使い方は docs/kubejs.html。 */
 public final class ServerPages {
     private static final String DEFAULT_HUD = "main";
-    private static final Set<String> HOLOGRAM_KEYS = Set.of("width", "height", "yaw", "interactive");
+    private static final Set<String> HOLOGRAM_KEYS = Set.of("width", "height", "yaw", "pitch", "roll", "follow", "interactive");
     private static final float MAX_HOLOGRAM = 32;
     private static final String HOW_TO_REGISTER = "Register one in kubejs/startup_scripts with StartupEvents.registry('block', event => event.create('mypack:screen', 'enderframelib:screen')), "
             + "start the game again, and write placeScreen('mypack:screen', block, facing, width, height, page)";
@@ -183,28 +184,25 @@ public final class ServerPages {
     @Info("Shows a page in the air: EnderFrame.hologram(level, 'sign', [0, 70, 0], 'mypack:sign'). It stays in the world. The same id replaces it.")
     public ServerScriptPage hologram(KubeJSContext cx, ServerLevel level, String id, Vec3 pos, Object page) { return hologram(cx, level, id, pos, page, Map.of()); }
 
-    @Info("Shows a page in the air with options: {width: 3, height: 2, yaw: 90, interactive: false}. The size is in blocks. Without yaw it always turns to the player.")
+    @Info("Shows a page in the air with options: {width: 3, height: 2, yaw: 90, pitch: -60, roll: 0, interactive: false}. The size is in blocks. Without yaw it always turns to the player. pitch tilts it: 90 faces down, -90 faces up. With {follow: entity} it moves with an entity, the position is counted from the feet of the entity, [0, 2.6, 0], and it is gone for good when the entity dies.")
     public ServerScriptPage hologram(KubeJSContext cx, ServerLevel level, String id, Vec3 pos, Object page, Map<String, Object> options) {
         PageRef ref = PageRef.of(cx, page);
         return ScriptCall.checked(cx, () -> {
-            Map<String, Object> plain = asMap(ScriptValues.plain("options", options));
-            for (String key : plain.keySet()) {
-                if (!HOLOGRAM_KEYS.contains(key)) throw new IllegalArgumentException("a hologram has no option '" + key + "'. It can have " + new TreeSet<>(HOLOGRAM_KEYS));
-            }
-            float width = number(plain, "width", 3), height = number(plain, "height", 2);
+            ScriptOptions given = new ScriptOptions("a hologram", HOLOGRAM_KEYS, options);
+            float width = given.number("width", 3), height = given.number("height", 2);
             if (width < 0.1f || height < 0.1f || width > MAX_HOLOGRAM || height > MAX_HOLOGRAM) throw new IllegalArgumentException("a hologram is 0.1 to 32 blocks wide and high, not " + width + " by " + height);
+            Hologram placed = Hologram.at(Holograms.ownSession(id), pos, width, height).withYaw(given.number("yaw", 0)).withTilt(given.number("pitch", 0), given.number("roll", 0));
+            if (!given.has("yaw")) placed = placed.asBillboard();
+            if (given.flag("interactive", true)) placed = placed.asInteractive();
+            if (given.has("follow")) {
+                if (!(given.get("follow") instanceof Entity entity)) throw new IllegalArgumentException("follow is an entity, such as player, not " + given.get("follow"));
+                placed = placed.following(entity);
+            }
             int pxWidth = ref.width() > 0 ? ref.width() : 512, pxHeight = ref.height() > 0 ? ref.height() : Math.max(32, Math.round(pxWidth * height / width));
             UIStateImpl state = Holograms.loadOwnPage(level.getServer(), PageRef.id(id), ref.placed(), pxWidth, pxHeight);
-            Holograms.spawn(level, id, Holograms.ownSession(id), pos, width, height, plain.containsKey("yaw") ? number(plain, "yaw", 0) : null, !Boolean.FALSE.equals(plain.get("interactive")));
+            Holograms.spawn(level, id, placed);
             return page(state);
         });
-    }
-
-    private static float number(Map<String, Object> options, String key, float otherwise) {
-        Object value = options.get(key);
-        if (value == null) return otherwise;
-        if (value instanceof Number number && Float.isFinite(number.floatValue())) return number.floatValue();
-        throw new IllegalArgumentException(key + " is a number, not " + value);
     }
 
     @Info("Takes the hologram with this id away. Answers false when there is none.")

@@ -1,6 +1,7 @@
 package com.nishiyu.enderframelib.client.gui;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.nishiyu.enderframelib.api.state.EntityPose;
 import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
 import com.nishiyu.enderframelib.api.client.BlockScene;
 import com.nishiyu.enderframelib.api.client.Canvas2DContext;
@@ -227,6 +228,12 @@ public final class ScreenPage implements ScreenSupport {
     }
 
     @Override public BlockScene scene(String id) { return WebSceneContext.getOrCreate(sessionId, id); }
+
+    @Override
+    public void entityPose(String id, @Nullable EntityPose pose) {
+        SessionContext session = session();
+        if (session != null) session.stateStore().entityPose(id, pose);
+    }
 
     @Override public void onAction(String action, Runnable handler) { input.onAction(action, handler); }
 

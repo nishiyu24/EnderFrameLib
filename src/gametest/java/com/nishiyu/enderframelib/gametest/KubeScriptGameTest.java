@@ -2,10 +2,13 @@ package com.nishiyu.enderframelib.gametest;
 
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.resource.ItemChoices;
+import com.nishiyu.enderframelib.api.state.EntityPose;
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.api.Ui;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.menu.PageContainerMenu;
 import com.nishiyu.enderframelib.network.UiActionC2SPacket;
+import com.nishiyu.enderframelib.resource.EntityPoses;
 import com.nishiyu.enderframelib.server.HologramRegistry;
 import com.nishiyu.enderframelib.server.UiRequests;
 import com.nishiyu.enderframelib.server.state.UIStateImpl;
@@ -145,6 +148,9 @@ public final class KubeScriptGameTest {
         UIStateImpl screen = UIStateManager.find("kubetest:round");
         helper.assertTrue(screen != null && Integer.valueOf(1).equals(screen.get("round")), "the screen has no page of the script");
         helper.assertTrue(HologramRegistry.ids().contains("kubetest_sign"), "no hologram");
+        Hologram tag = HologramRegistry.all().stream().filter(h -> h.id().equals("kubetest_tag")).findFirst().orElseThrow().page(); // EF14-2
+        same(helper, new Hologram("holo_kubetest_tag", null, new net.minecraft.world.phys.Vec3(0, 2.6, 0), 1f, 0.5f, 0f, -10f, 5f, true, player.getUUID(), Double.POSITIVE_INFINITY, false), tag, "the hologram over the head");
+        same(helper, EntityPose.facing(30).withScale(1.2f).asStill(), EntityPoses.read((String) UIStateManager.find("holo_kubetest_tag").get(EntityPoses.key("guide"))), "the pose of the villager");
         // スクリプトが startup_scripts で登録したブロックでできている（EF12-5。blocks.js の 1 ブロック 256 px）
         BlockPos corner = player.blockPosition().offset(-1, 0, -4);
         same(helper, "kubetest:screen", BuiltInRegistries.BLOCK.getKey(player.level().getBlockState(corner).getBlock()).toString(), "the block of the screen");
@@ -152,7 +158,7 @@ public final class KubeScriptGameTest {
         screen.dispatchAction("next", player, new net.minecraft.nbt.CompoundTag());
         same(helper, 2, screen.get("round"), "after a button of the screen");
         run(player, "noworld");
-        helper.assertTrue(!HologramRegistry.ids().contains("kubetest_sign") && shownTo(player).isEmpty() && UIStateManager.find("kubetest:round") == null, "left: holograms " + HologramRegistry.ids() + ", pages " + UIStateManager.stateIds());
+        helper.assertTrue(java.util.Collections.disjoint(HologramRegistry.ids(), List.of("kubetest_sign", "kubetest_tag")) && shownTo(player).isEmpty() && UIStateManager.find("kubetest:round") == null, "left: holograms " + HologramRegistry.ids() + ", pages " + UIStateManager.stateIds());
         PageMenuGameTest.finish(helper, player);
     }
 

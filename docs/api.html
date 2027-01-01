@@ -20,7 +20,7 @@
 <h1>The API at a glance</h1>
 <p class="intro">Every public type of EnderFrameLib and what you can call on it, each with one line. The full text is in the Javadoc, which your IDE shows.</p>
 <p class="languages">English · <a href="api.ja.html" lang="ja">日本語</a> · <a href="api.zh.html" lang="zh">中文</a></p>
-<p>Everything here is below <code>com.nishiyu.enderframelib.api</code>: types for the client are in <code>.client</code>, settings in <code>.config</code>, <code>UIState</code> in <code>.state</code>. All other packages can change in any release.</p>
+<p>Everything here is below <code>com.nishiyu.enderframelib.api</code>: types for the client are in <code>.client</code>, settings in <code>.config</code>, <code>UIState</code> and <code>EntityPose</code> in <code>.state</code>. All other packages can change in any release.</p>
 <p>New here? Begin with <a href="getting-started.html">Getting Started</a>. For whole examples, see the <a href="recipes.html">recipes</a>; for the HTML and CSS of a page, the <a href="ai-guide.md">guide for AI tools</a>, which people can read too.</p>
 <h2 id="server">On the server</h2>
 <h3><code>EnderFrameAPI</code></h3>
@@ -114,6 +114,7 @@
 <tr><td><code>getString(key)</code><br /><code>getInt(key, defaultValue)</code><br /><code>getLong(key, defaultValue)</code><br /><code>getDouble(key, defaultValue)</code><br /><code>getBoolean(key, defaultValue)</code></td><td>The value as this type.</td></tr>
 <tr><td><code>snapshot()</code></td><td>A copy of all values.</td></tr>
 <tr><td><code>toCompoundTag()</code><br /><code>load(tag)</code></td><td>All values as NBT, and back. Use them to save a page.</td></tr>
+<tr><td><code>setEntityPose(elementId, pose)</code></td><td>Where the creature in an <code>&lt;mc-entity&gt;</code> looks, how big it is and whether it moves. <code>null</code> lets it turn again. Sent and saved with the values.</td></tr>
 <tr><td><code>onAction(actionName, handler)</code></td><td>Runs when a player clicks <code>onclick="server:name"</code>. The value is <code>payload.getString("Value")</code>. Check it: it comes from the client.</td></tr>
 <tr><td><code>setAccessValidator(validator)</code></td><td>A check before every action.</td></tr>
 <tr><td><code>dispatchAction(actionName, player, payload)</code></td><td>Runs the handler of an action as if the player had clicked.</td></tr>
@@ -128,6 +129,19 @@
 <tr><td><code>hasChanges()</code><br /><code>flush()</code></td><td>Whether something waits to be sent, and sending it now. The library sends at the end of each tick.</td></tr>
 <tr><td><code>templateId()</code><br /><code>instanceId()</code></td><td>The names of the page.</td></tr>
 <tr><td><code>close()</code><br /><code>isClosed()</code></td><td>Closes the page for everybody, and whether it is closed. A closed state never works again.</td></tr>
+</tbody>
+</table>
+<h3><code>EntityPose</code></h3>
+<p>How the creature in an <code>&lt;mc-entity&gt;</code> stands, for <code>setEntityPose</code>. Without one it turns slowly.</p>
+<table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>new EntityPose(yawDegrees, pitchDegrees, scale, turning, still)</code></td><td>All parts at once. Usually you begin with <code>facing</code>.</td></tr>
+<tr><td><code>TURNING</code></td><td>Turns slowly, as without a pose.</td></tr>
+<tr><td><code>facing(yawDegrees)</code></td><td>Looks in one direction: 0 at the viewer, 90 to the right, 180 away.</td></tr>
+<tr><td><code>withPitch(pitchDegrees)</code></td><td>Seen from above (up to 90) or from below (down to -90).</td></tr>
+<tr><td><code>withScale(scale)</code></td><td>Bigger or smaller, 0.1 to 10. 1 fits into the box.</td></tr>
+<tr><td><code>asStill()</code></td><td>Nothing of it moves, and the page is not drawn again for it.</td></tr>
 </tbody>
 </table>
 <h3><code>PageMenu</code></h3>
@@ -217,6 +231,7 @@
 <tr><td><code>document()</code></td><td>The live DOM. Use it only on the thread of the page: in <code>post</code>, a timer or a listener.</td></tr>
 <tr><td><code>post(task)</code></td><td>Runs something on the thread of the page.</td></tr>
 <tr><td><code>requestAnimationFrame(callback)</code><br /><code>setTimeout(task, delayMs)</code><br /><code>setInterval(task, intervalMs)</code><br /><code>cancel(handle)</code></td><td>Timers, as in a browser. They end with the page.</td></tr>
+<tr><td><code>setEntityPose(elementId, pose)</code></td><td>Where the creature in an <code>&lt;mc-entity&gt;</code> looks, how big it is and whether it moves.</td></tr>
 <tr><td><code>setRunsWhenHidden(runs)</code></td><td>Keeps the page working while nobody sees it.</td></tr>
 <tr><td><code>close()</code></td><td>Closes it.</td></tr>
 </tbody>
@@ -295,6 +310,7 @@
 <tr><td><code>addClass(id, cls)</code><br /><code>removeClass(id, cls)</code><br /><code>toggleClass(id, cls, enable)</code></td><td>Changes the classes of an element.</td></tr>
 <tr><td><code>onView(task)</code></td><td>Runs something with the whole DOM, on the thread of the page.</td></tr>
 <tr><td><code>getCanvas(canvasId)</code><br /><code>getScene(sceneId)</code></td><td>Draws on a <code>&lt;canvas&gt;</code>, and fills an <code>&lt;mc-scene&gt;</code>.</td></tr>
+<tr><td><code>setEntityPose(id, pose)</code></td><td>Where the creature in an <code>&lt;mc-entity&gt;</code> looks, how big it is and whether it moves.</td></tr>
 <tr><td><code>elementBounds(id)</code><br /><code>toScreenRect(webX, webY, webW, webH)</code><br /><code>getWebViewportBounds()</code><br /><code>getGuiScaleFactor()</code></td><td>Where things are: in CSS pixels, and in GUI units.</td></tr>
 <tr><td><code>getVirtualWidth()</code><br /><code>getVirtualHeight()</code></td><td>The size of the page in CSS pixels.</td></tr>
 <tr><td><code>getWebSessionId()</code></td><td>The id of the session.</td></tr>
@@ -426,14 +442,17 @@
 </tbody>
 </table>
 <h3><code>Hologram</code></h3>
-<p>A page in the air, for <code>Surfaces.hologram</code>.</p>
+<p>A page in the air, for <code>Surfaces.hologram</code>. It is in <code>com.nishiyu.enderframelib.api</code>, not in <code>.client</code>.</p>
 <table>
 <thead><tr><th>Call</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><code>new Hologram(sessionId, dimension, center, widthBlocks, heightBlocks, yawDegrees, billboard, maxDistance, interactive)</code></td><td>All parts at once. Usually you begin with <code>Hologram.at</code>.</td></tr>
-<tr><td><code>at(sessionId, center, widthBlocks, heightBlocks)</code></td><td>Which session, where, and how big.</td></tr>
+<tr><td><code>new Hologram(sessionId, dimension, center, widthBlocks, heightBlocks, yawDegrees, pitchDegrees, rollDegrees, billboard, follows, maxDistance, interactive)</code></td><td>All parts at once. Usually you begin with <code>Hologram.at</code>.</td></tr>
+<tr><td><code>at(sessionId, center, widthBlocks, heightBlocks)</code></td><td>Which session, where, and how big. Upright, looks south.</td></tr>
 <tr><td><code>in(dimension)</code></td><td>In this dimension only.</td></tr>
 <tr><td><code>asBillboard()</code><br /><code>withYaw(yawDegrees)</code></td><td>Turns to the player, or looks in a fixed direction.</td></tr>
+<tr><td><code>withTilt(pitchDegrees, rollDegrees)</code></td><td>Tilts it: 90 looks down from a ceiling, -60 is a desk. The second number turns it clockwise.</td></tr>
+<tr><td><code>centeredAt(center)</code></td><td>Moves it.</td></tr>
+<tr><td><code>following(entity)</code></td><td>Moves with an entity. The center is then counted from its feet.</td></tr>
 <tr><td><code>withMaxDistance(maxDistance)</code></td><td>Hidden farther away than this.</td></tr>
 <tr><td><code>asInteractive()</code></td><td>Players can aim at it and click.</td></tr>
 </tbody>

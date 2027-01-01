@@ -4,10 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.server.HologramRegistry.ServerHologram;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,10 +31,12 @@ class SavedDisplaysTest {
     @DisplayName("コマンドで出したページとホログラムは、ワールドの保存を往復する。読めない記録は捨てる")
     void displaysSurviveSaving() {
         SavedDisplays saved = new SavedDisplays();
-        ResourceLocation ui = ResourceLocation.parse("mymod:board"), overworld = ResourceLocation.parse("minecraft:overworld");
-        ServerHologram hologram = new ServerHologram("h", overworld, "holo_h", 1.5, -2, 3, 2f, 1f, 90f, false, true);
+        ResourceLocation ui = ResourceLocation.parse("mymod:board");
+        ServerHologram hologram = new ServerHologram("h", new Hologram("holo_h", Level.OVERWORLD, new Vec3(1.5, -2, 3), 2f, 1f, 90f, -60f, 15f, false, null, Double.POSITIVE_INFINITY, true));
+        ServerHologram label = new ServerHologram("tag", new Hologram("holo_tag", null, new Vec3(0, 2.5, 0), 2f, 1f, 0f, 0f, 0f, true, new java.util.UUID(3, 4), 24, false));
         saved.putPage("holo_h", new SavedDisplays.Page(ui, 320, 200));
         saved.putHologram(hologram);
+        saved.putHologram(label);
         CompoundTag tag = saved.save(new CompoundTag(), null);
         CompoundTag broken = new CompoundTag();
         broken.putString("Session", "no such/ <id>");
@@ -41,12 +46,25 @@ class SavedDisplaysTest {
         SavedDisplays read = SavedDisplays.read(tag, null);
         assertEquals(new SavedDisplays.Page(ui, 320, 200), read.page("holo_h"));
         read.registerHolograms();
-        assertEquals(List.of(hologram), List.copyOf(HologramRegistry.all()));
+        assertEquals(java.util.Set.of(hologram, label), java.util.Set.copyOf(HologramRegistry.all()));
 
         read.removePage("holo_h");
         read.removeHologram("h");
+        read.removeHologram("tag");
         assertTrue(read.isDirty());
         SavedDisplays empty = SavedDisplays.read(read.save(new CompoundTag(), null), null);
         assertNull(empty.page("holo_h"));
+    }
+
+    /** 傾きと相手を持つ前に保存したワールドも読める。置き場所も相手も無い記録は捨てる（EF14-2）。 */
+    @Test
+    void hologramsSavedBeforeTheyCouldTiltAreStillRead() {
+        CompoundTag old = new ServerHologram("h", Hologram.at("holo_h", new Vec3(1, 2, 3), 2f, 1f).in(Level.NETHER).asBillboard()).save();
+        for (String since : List.of("Pitch", "Roll")) old.remove(since);
+        assertEquals(new ServerHologram("h", Hologram.at("holo_h", new Vec3(1, 2, 3), 2f, 1f).in(Level.NETHER).asBillboard()), ServerHologram.load(old));
+        old.putString("Follows", "not a uuid");
+        assertNull(ServerHologram.load(old).page().follows());
+        old.remove("Dimension");
+        assertNull(ServerHologram.load(old));
     }
 }

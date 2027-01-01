@@ -110,6 +110,7 @@ page.on(&#x27;show&#x27;, event =&gt; EnderFrame.showRecipes(event.player, event
 <tr><td><code>page.name</code>, <code>page.id</code></td><td><code>mypack:shop</code>, and the id with which <code>EnderFrame.find(id)</code> gives the page back.</td></tr>
 <tr><td><code>page.closed</code></td><td>Whether it is gone. Also true when the player does not have EnderFrameLib: then nothing is shown and every method does nothing, so a script need not check. <code>EnderFrame.has(player)</code> tells it in advance.</td></tr>
 <tr><td><code>page.allow(player =&gt; player.hasPermissions(2))</code></td><td>Only these players can see and use it. Asked again while they look at it.</td></tr>
+<tr><td><code>page.entity(&#x27;guard&#x27;, { yaw: 30, still: true })</code></td><td>How the creature in <code>&lt;mc-entity id=&quot;guard&quot;&gt;</code> stands: <code>yaw</code> is where it looks (0 at the player, 90 to the right), <code>pitch</code> from above or below, <code>scale</code> its size. With <code>still</code> nothing of it moves, and the page is not drawn again for it. <code>null</code> lets it turn again.</td></tr>
 <tr><td><code>page.html(&#x27;&lt;p&gt;…&lt;/p&gt;&#x27;)</code></td><td>Replaces the HTML and keeps the values.</td></tr>
 </tbody></table></div>
 <h2 id="section-3">Buttons and fields</h2>
@@ -198,9 +199,13 @@ EnderFrame.screenAt(block).set(&#x27;round&#x27;, 5)       // the page of a scre
 EnderFrame.removeScreen(block)                   // with its blocks
 
 EnderFrame.hologram(level, &#x27;sign&#x27;, [0, 70, 0], &#x27;mypack:board&#x27;, { width: 2, height: 1, yaw: 0, interactive: false })
+EnderFrame.hologram(level, &#x27;desk&#x27;, [0, 65, 4], &#x27;mypack:board&#x27;, { width: 1, height: 1, yaw: 180, pitch: -60 })  // tilted, as a desk
+EnderFrame.hologram(level, &#x27;tag&#x27;, [0, 2.6, 0], &#x27;mypack:tag&#x27;, { width: 2, height: 0.5, follow: entity })          // above an entity
 EnderFrame.removeHologram(level, &#x27;sign&#x27;)
 </code></pre>
 <p>Everyone near sees the same page with the same values. A hologram without <code>yaw</code> always turns to the player; its <code>width</code> and <code>height</code> are in blocks, and the size of the page in pixels can be written with the page: <code>{ page: &#x27;mypack:board&#x27;, width: 512, height: 256 }</code>.</p>
+<p><code>pitch</code> lets a hologram face down (90) or up (-90), and <code>roll</code> turns it clockwise. With <code>follow</code> it moves with an entity or a
+player, and its position is counted from their feet. When the entity dies, its hologram is removed; a player gets it back after respawning.</p>
 <p>Screens and holograms stay in the world when the server stops, so their page has to be a file (<code>mypack:board</code>), not HTML text. Values and <code>on</code> functions belong to the running server: write them where they are found again after a restart, in <code>EnderFrameEvents.action(&#x27;mypack:board&#x27;, …)</code> and <code>EnderFrameEvents.opened(&#x27;mypack:board&#x27;, …)</code>, which runs when a player starts to see the screen.</p>
 <p>A page that several players see without a place in the world has an id:</p>
 <pre><code class="language-js">const board = EnderFrame.page(&#x27;mypack:board&#x27;, &#x27;lobby&#x27;).set(&#x27;round&#x27;, 1)

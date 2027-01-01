@@ -16,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -41,6 +42,7 @@ class GuideContext {
     static PoseStack pose;
     static MultiBufferSource buffer;
     static Vec3 pos;
+    static Entity boss;
     static int light;
     static double x, y, z;
     static String hudHtml, questHtml;

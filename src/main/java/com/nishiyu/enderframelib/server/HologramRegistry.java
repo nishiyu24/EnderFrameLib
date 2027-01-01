@@ -1,19 +1,24 @@
 package com.nishiyu.enderframelib.server;
 
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.network.HologramS2CPacket;
 import com.nishiyu.enderframelib.network.RemoveHologramS2CPacket;
 import com.nishiyu.enderframelib.server.state.UiIds;
 import com.nishiyu.enderframelib.network.ServerPacketSender;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 
@@ -25,38 +30,32 @@ import java.util.concurrent.CopyOnWriteArraySet;
  */
 public final class HologramRegistry {
 
-    /** サーバー側で管理するホログラム定義。 */
-    public record ServerHologram(
-            String id,
-            ResourceLocation dimension,
-            String sessionId,
-            double x,
-            double y,
-            double z,
-            float widthBlocks,
-            float heightBlocks,
-            float yaw,
-            boolean billboard,
-            boolean interactive
-    ) {
-        HologramS2CPacket toPacket() {
-            return new HologramS2CPacket(id, sessionId, ResourceKey.create(Registries.DIMENSION, dimension), x, y, z, widthBlocks, heightBlocks, yaw, billboard, interactive);
-        }
+    /** サーバーが出したホログラム 1 つ。 */
+    public record ServerHologram(String id, Hologram page) {
+        /** {@code dimension} にいる人へ送るもの。別のディメンションへ出し直したときは、元の所にいる人に消させる。 */
+        CustomPacketPayload packetFor(ResourceKey<Level> dimension) { return isIn(dimension) ? new HologramS2CPacket(id, page) : new RemoveHologramS2CPacket(id); }
+
+        /** {@code dimension} にいる人に見せるか（エンティティに付いて動くものは、相手がどこにいてもよい）。 */
+        boolean isIn(ResourceKey<Level> dimension) { return page.dimension() == null || page.dimension() == dimension; }
 
         /** ワールドの保存（{@link SavedDisplays}）。 */
         CompoundTag save() {
             CompoundTag tag = new CompoundTag();
             tag.putString("HologramId", id);
-            tag.putString("Dimension", dimension.toString());
-            tag.putString("Session", sessionId);
-            tag.putDouble("X", x);
-            tag.putDouble("Y", y);
-            tag.putDouble("Z", z);
-            tag.putFloat("WidthBlocks", widthBlocks);
-            tag.putFloat("HeightBlocks", heightBlocks);
-            tag.putFloat("Yaw", yaw);
-            tag.putBoolean("Billboard", billboard);
-            tag.putBoolean("Interactive", interactive);
+            if (page.dimension() != null) tag.putString("Dimension", page.dimension().location().toString());
+            tag.putString("Session", page.sessionId());
+            tag.putDouble("X", page.center().x);
+            tag.putDouble("Y", page.center().y);
+            tag.putDouble("Z", page.center().z);
+            tag.putFloat("WidthBlocks", page.widthBlocks());
+            tag.putFloat("HeightBlocks", page.heightBlocks());
+            tag.putFloat("Yaw", page.yawDegrees());
+            tag.putFloat("Pitch", page.pitchDegrees());
+            tag.putFloat("Roll", page.rollDegrees());
+            tag.putBoolean("Billboard", page.billboard());
+            if (page.follows() != null) tag.putString("Follows", page.follows().toString());
+            if (Double.isFinite(page.maxDistance())) tag.putDouble("MaxDistance", page.maxDistance());
+            tag.putBoolean("Interactive", page.interactive());
             return tag;
         }
 
@@ -65,10 +64,21 @@ public final class HologramRegistry {
             String id = tag.getString("HologramId");
             String session = tag.getString("Session");
             ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("Dimension"));
-            if (id.isEmpty() || dimension == null || !UiIds.isValid(session)) return null;
-            return new ServerHologram(id, dimension, session, tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z"),
-                    tag.getFloat("WidthBlocks"), tag.getFloat("HeightBlocks"), tag.getFloat("Yaw"), tag.getBoolean("Billboard"),
-                    tag.getBoolean("Interactive"));
+            UUID follows = uuid(tag.getString("Follows"));
+            boolean placed = tag.contains("Dimension") ? dimension != null : follows != null; // どこにも無いものは出せない
+            if (id.isEmpty() || !placed || !UiIds.isValid(session)) return null;
+            return new ServerHologram(id, new Hologram(session, tag.contains("Dimension") ? ResourceKey.create(Registries.DIMENSION, dimension) : null,
+                    new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z")), tag.getFloat("WidthBlocks"), tag.getFloat("HeightBlocks"),
+                    tag.getFloat("Yaw"), tag.getFloat("Pitch"), tag.getFloat("Roll"), tag.getBoolean("Billboard"), follows,
+                    tag.contains("MaxDistance") ? tag.getDouble("MaxDistance") : Double.POSITIVE_INFINITY, tag.getBoolean("Interactive")));
+        }
+
+        private static @Nullable UUID uuid(String text) {
+            try {
+                return text.isEmpty() ? null : UUID.fromString(text);
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
         }
     }
 
@@ -131,15 +141,17 @@ public final class HologramRegistry {
         return ACTIVE.size();
     }
 
-    /** ログイン・ディメンションの移動・復活の後に、今いるディメンションのホログラムだけにする。 */
+    /** {@code player} に見せる（見えない所にいれば、消させる）。映すページがサーバーに在れば、先に渡す。 */
+    static void show(ServerPlayer player, ServerHologram hologram) {
+        ResourceKey<Level> dimension = player.level().dimension();
+        if (hologram.isIn(dimension)) UiOpener.showContent(player, hologram.page().sessionId());
+        ServerPacketSender.send(player, hologram.packetFor(dimension));
+    }
+
+    /** ログイン・ディメンションの移動・復活の後に、今いるディメンションで見えるホログラムだけにする。 */
     public static void syncToPlayer(ServerPlayer player) {
         if (player == null) return;
         ServerPacketSender.send(player, new RemoveHologramS2CPacket(""));
-        ResourceLocation dim = player.level().dimension().location();
-        for (ServerHologram holo : ACTIVE.values()) {
-            if (!dim.equals(holo.dimension())) continue;
-            UiOpener.showContent(player, holo.sessionId());
-            ServerPacketSender.send(player, holo.toPacket());
-        }
+        for (ServerHologram holo : ACTIVE.values()) if (holo.isIn(player.level().dimension())) show(player, holo);
     }
 }

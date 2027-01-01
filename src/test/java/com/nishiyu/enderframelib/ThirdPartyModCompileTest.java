@@ -53,6 +53,7 @@ class ThirdPartyModCompileTest {
             import com.nishiyu.enderframelib.api.PageMenu;
             import com.nishiyu.enderframelib.api.Ui;
             import com.nishiyu.enderframelib.api.UiProvider;
+            import com.nishiyu.enderframelib.api.state.EntityPose;
             import com.nishiyu.enderframelib.api.client.AbstractEnderContainerScreen;
             import com.nishiyu.enderframelib.api.client.AbstractEnderScreen;
             import com.nishiyu.enderframelib.api.client.ConfigScreens;
@@ -60,7 +61,7 @@ class ThirdPartyModCompileTest {
             import com.nishiyu.enderframelib.api.client.EnderScreen;
             import com.nishiyu.enderframelib.api.client.EnderScreenRenderer;
             import com.nishiyu.enderframelib.api.client.GhostDropTarget;
-            import com.nishiyu.enderframelib.api.client.Hologram;
+            import com.nishiyu.enderframelib.api.Hologram;
             import com.nishiyu.enderframelib.api.client.ItemSurfaceSpec;
             import com.nishiyu.enderframelib.api.client.Surfaces;
             import com.nishiyu.enderframelib.api.client.TooltipPage;
@@ -84,6 +85,7 @@ class ThirdPartyModCompileTest {
             import net.minecraft.resources.ResourceLocation;
             import net.minecraft.server.level.ServerPlayer;
             import net.minecraft.world.SimpleContainer;
+            import net.minecraft.world.entity.Entity;
             import net.minecraft.world.entity.player.Inventory;
             import net.minecraft.world.inventory.AbstractContainerMenu;
             import net.minecraft.world.inventory.Slot;
@@ -218,7 +220,12 @@ class ThirdPartyModCompileTest {
                     if (event.getScreen() instanceof InventoryScreen screen) event.addListener(new Goals(screen));
                 }
 
+                static void overTheHead(Entity entity) {
+                    Surfaces.hologram("name", Hologram.at("example_name", new Vec3(0, 2.6, 0), 2f, 0.5f).following(entity).asBillboard());
+                }
+
                 static void anyScreen(EnderScreen screen) {
+                    screen.setEntityPose("guard", EntityPose.facing(30f).withPitch(0f).withScale(1.2f).asStill());
                     screen.onView(window -> window.getDocument().getBody().setAttribute("data-ready", "1"));
                 }
 
@@ -231,6 +238,7 @@ class ThirdPartyModCompileTest {
                     Surfaces.addItemSessionFinder(stack -> stack.is(Items.CLOCK) ? "example_clock" : null);
                     Surfaces.addItemCondition(stack -> stack.getCount() == 1);
                     Surfaces.hologram("lobby", Hologram.at("example_lobby", new Vec3(0, 80, 0), 2f, 1.5f).in(Level.OVERWORLD).asBillboard());
+                    Surfaces.hologram("desk", Hologram.at("example_desk", new Vec3(0, 81, 4), 1f, 1f).in(Level.OVERWORLD).withTilt(-60f, 0f).asInteractive());
                     Surfaces.tooltip("swords", stack -> stack.is(Items.DIAMOND_SWORD), TooltipPage.whole("example:sword"));
                     Surfaces.tooltip("food", stack -> stack.is(Items.BREAD),
                             TooltipPage.within("example:food").withSize(120, 60).withValues(stack -> Map.of("left", stack.getCount())));
@@ -261,6 +269,7 @@ class ThirdPartyModCompileTest {
                             .slot(box, 2, slot -> slot.takeOnly().onTake((by, taken) -> by.giveExperiencePoints(taken.getCount())))
                             .value("progress", () -> 42).size(176, 166).title(Component.literal("Crusher"))
                             .validWhile(by -> by.isAlive()).giveBack(box).onClose(by -> api.clearHud(by)));
+                    if (crusher != null) crusher.setEntityPose("worker", EntityPose.TURNING.withScale(0.8f));
                     if (crusher != null) crusher.onAction("start", (by, data) -> {});
                     api.open(player, Ui.html("<mc-slot-grid cols='1' rows='3'></mc-slot-grid>"), PageMenu.create().slots(box, slot -> slot.viewOnly()).withoutInventory());
                     api.hud(player, Ui.template("example:hud"));

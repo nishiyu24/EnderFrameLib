@@ -4,7 +4,6 @@ import com.nishiyu.enderframelib.client.ServerLink;
 import com.nishiyu.enderframelib.client.gui.PageMenuScreen;
 import com.nishiyu.enderframelib.client.gui.UiScreen;
 import com.nishiyu.enderframelib.api.client.EnderScreen;
-import com.nishiyu.enderframelib.api.client.Hologram;
 import com.nishiyu.enderframelib.client.ClientLogicThreads;
 import com.nishiyu.enderframelib.client.ClientPubSubManager;
 import com.nishiyu.enderframelib.client.ClientViews;
@@ -39,7 +38,6 @@ import com.nishiyu.enderframelib.network.UiPlacement;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Map;
@@ -132,8 +130,7 @@ public final class ServerPackets implements ClientReceiver {
 
     @Override
     public void showHologram(HologramS2CPacket h) {
-        HologramRenderer.showFromServer(h.id(), new Hologram(h.instanceId(), h.dimension(), new Vec3(h.x(), h.y(), h.z()), h.widthBlocks(), h.heightBlocks(),
-                h.yaw(), h.billboard(), Double.POSITIVE_INFINITY, h.interactive()));
+        HologramRenderer.showFromServer(h.id(), h.hologram());
     }
 
     @Override

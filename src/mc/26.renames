@@ -31,6 +31,7 @@ net.minecraft.client.gui.components.toasts.ToastComponent net.minecraft.client.g
 ~ \bSharedConstants\.getCurrentVersion\(\)\.getName\(\) => SharedConstants.getCurrentVersion().name()
 ~ \b(dimension(?:\(\))?|k|key\(\))\.location\(\) => $1.identifier()
 ~ \bplayer\.serverLevel\(\) => player.level()
+~ \bMC\.getTimer\(\) => MC.getDeltaTracker()
 ~ \bplayer\.server\b => player.level().getServer()
 ~ \.getDayTime\(\) => .getDefaultClockTime()
 ~ \bBuiltInRegistries\.(ITEM|FLUID|BLOCK|SOUND_EVENT)\.get\( => BuiltInRegistries.$1.getValue(

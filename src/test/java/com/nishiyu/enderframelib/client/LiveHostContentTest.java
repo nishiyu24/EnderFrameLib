@@ -1,10 +1,15 @@
 package com.nishiyu.enderframelib.client;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nishiyu.enderframelib.api.state.EntityPose;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 時刻で動く Minecraft の中身（{@code <mc-scene auto-rotate="true">}・{@code <mc-entity>}）は、文書が変わらなくてもフレームごとに描き直す
@@ -47,6 +52,36 @@ class LiveHostContentTest {
     @Test
     void anEntityIsRedrawnEveryFrame() {
         assertTrue(secondFrameDraws("<mc-entity entity='minecraft:zombie' style='width:64px;height:64px'></mc-entity>"));
+    }
+
+    /** 向きを決めたエンティティは、向きが変わったときだけ描き直す。止めれば、見ている人自身でも描き直さず、ページが休む（EF14-2）。 */
+    @Test
+    void anEntityThatDoesNotMoveIsDrawnOnlyWhenItsPoseChanges() {
+        SessionContext s = ClientWebManager.getOrCreateSession(ID);
+        s.loadLocalHtml("<body style='margin:0'><mc-entity id='z' entity='minecraft:zombie'></mc-entity><mc-entity id='me'></mc-entity></body>", 200, 100);
+        s.stateStore().entityPose("z", EntityPose.facing(30));
+        s.stateStore().entityPose("me", EntityPose.TURNING.asStill());
+        assertEquals(List.of(true, false, false, false), draws(s, 0, 4), "2 フレーム目からは描かない");
+        s.stateStore().entityPose("z", EntityPose.facing(-30).withScale(2));
+        assertEquals(List.of(true, false, false), draws(s, 4, 3), "向きを変えたら 1 回だけ描く");
+        s.stateStore().entityPose("me", EntityPose.facing(0));
+        assertEquals(List.of(true, true, true), draws(s, 7, 3), "見ている人自身は、止めなければ動き続ける");
+        s.stateStore().entityPose("me", EntityPose.TURNING.asStill());
+        assertEquals(List.of(true, false, false), draws(s, 10, 3));
+        s.stateStore().entityPose("z", null);
+        assertEquals(List.of(true, true, true), draws(s, 13, 3), "向きを外すと、また回る");
+        assertEquals(EntityPose.TURNING, s.stateStore().entityPose("z"));
+    }
+
+    /** {@code first} 番目からの {@code count} フレームを、それぞれ描いたか。 */
+    private static List<Boolean> draws(SessionContext s, int first, int count) {
+        List<Boolean> drew = new ArrayList<>();
+        for (int i = first; i < first + count; i++) {
+            double at = 16 * (i + 1);
+            SessionTesting.step(s, at);
+            drew.add(s.view().render(s.frame().committed(), at));
+        }
+        return drew;
     }
 
     @Test

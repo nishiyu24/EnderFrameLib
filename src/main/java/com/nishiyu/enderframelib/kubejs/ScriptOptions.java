@@ -1,0 +1,43 @@
+package com.nishiyu.enderframelib.kubejs;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+/** スクリプトが書いた {@code {yaw: 90, still: true}} の形の指定。知らない名前と、型の違う値は、書いた人に分かる文で断る。 */
+final class ScriptOptions {
+    private final Map<String, Object> values = new HashMap<>();
+
+    /**
+     * @param what  何の指定か（{@code "a hologram"}）
+     * @param known 書ける名前
+     */
+    ScriptOptions(String what, Set<String> known, Map<String, Object> written) {
+        written.forEach((key, value) -> {
+            if (!known.contains(key)) throw new IllegalArgumentException(what + " has no option '" + key + "'. It can have " + new TreeSet<>(known));
+            Object plain = ScriptValues.unwrapped(value);
+            if (plain != null) values.put(key, plain);
+        });
+    }
+
+    boolean has(String key) { return values.containsKey(key); }
+
+    @Nullable Object get(String key) { return values.get(key); }
+
+    float number(String key, float otherwise) {
+        Object value = values.get(key);
+        if (value == null) return otherwise;
+        if (value instanceof Number number && Float.isFinite(number.floatValue())) return number.floatValue();
+        throw new IllegalArgumentException(key + " is a number, not " + value);
+    }
+
+    boolean flag(String key, boolean otherwise) {
+        Object value = values.get(key);
+        if (value == null) return otherwise;
+        if (value instanceof Boolean flag) return flag;
+        throw new IllegalArgumentException(key + " is true or false, not " + value);
+    }
+}

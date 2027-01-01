@@ -16,7 +16,7 @@ import com.nishiyu.enderframelib.devtest.compat.mc.Picture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.nishiyu.enderframelib.api.EnderFrameAPI;
 import com.nishiyu.enderframelib.api.Ui;
-import com.nishiyu.enderframelib.api.client.Hologram;
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.api.client.Surfaces;
 import com.nishiyu.enderframelib.api.state.UIState;
 import com.nishiyu.enderframelib.client.ClientWebManager;

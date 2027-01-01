@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nishiyu.enderframelib.MinecraftTestBootstrap;
+import com.nishiyu.enderframelib.api.Hologram;
 import com.nishiyu.enderframelib.api.ItemText;
 import com.nishiyu.enderframelib.api.PageMenu;
 import com.nishiyu.enderframelib.config.ServerSettings;
@@ -32,6 +33,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -165,8 +167,9 @@ class PacketWireTest {
         assertEquals(new RemoveHologramS2CPacket("h"), roundTrip(RemoveHologramS2CPacket.STREAM_CODEC, new RemoveHologramS2CPacket("h")));
         ShowRecipesS2CPacket recipes = new ShowRecipesS2CPacket("#minecraft:planks|" + "x".repeat(ItemText.MAX_LENGTH - 20));
         assertEquals(recipes, roundTrip(ShowRecipesS2CPacket.STREAM_CODEC, recipes));
-        HologramS2CPacket hologram = new HologramS2CPacket("h", "s", Level.NETHER, 1.5, -2, 3, 2f, 1f, 90f, true, false);
-        assertEquals(hologram, roundTrip(HologramS2CPacket.STREAM_CODEC, hologram));
+        Hologram sign = new Hologram("s", Level.NETHER, new Vec3(1.5, -2, 3), 2f, 1f, 90f, -60f, 15f, false, null, Double.POSITIVE_INFINITY, false);
+        Hologram tag = new Hologram("s", null, new Vec3(0, 2.5, 0), 2f, 1f, 0f, 0f, 0f, true, new java.util.UUID(3, 4), 24, true);
+        for (Hologram page : List.of(sign, tag)) assertEquals(new HologramS2CPacket("h", page), roundTrip(HologramS2CPacket.STREAM_CODEC, new HologramS2CPacket("h", page)));
         assertEquals(new SubscribeC2SPacket("mymod:stats", true), roundTrip(SubscribeC2SPacket.STREAM_CODEC, new SubscribeC2SPacket("mymod:stats", true)));
         WatchEntitiesC2SPacket watch = new WatchEntitiesC2SPacket(List.of("Health"), List.of(
                 new EntitiesAround(TrackedKind.PLAYER, 8, List.of("Health", "XpLevel")), new EntitiesAround(TrackedKind.ANIMAL, 32.5, List.of("Age"))));

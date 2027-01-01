@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.api.client;
 
+import com.nishiyu.enderframelib.api.state.EntityPose;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
@@ -193,6 +194,14 @@ public interface EnderScreen {
     /** The blocks shown by the {@code <mc-scene>} with this id. */
     default BlockScene getScene(String sceneId) {
         return support().scene(sceneId);
+    }
+
+    /**
+     * Sets where the creature in the {@code <mc-entity>} with this id looks, how big it is and whether it moves. {@code null} lets it
+     * turn again. It is kept when the screen is closed and shown again.
+     */
+    default void setEntityPose(String id, @Nullable EntityPose pose) {
+        support().entityPose(id, pose);
     }
 
     private void onElement(String id, Consumer<Element> task) {

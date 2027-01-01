@@ -1,5 +1,6 @@
 package com.nishiyu.enderframelib.client.renderer;
 
+import com.nishiyu.enderframelib.client.EntitySpecs;
 import com.nishiyu.enderframelib.client.renderer.surface.SurfaceFog;
 import org.junit.jupiter.api.Test;
 
@@ -77,9 +78,9 @@ class MinecraftHostSurfaceTest {
 
     @Test
     void entitySpecReadsTheAttributeThenSrcAndDefaultsToSelf() {
-        assertEquals("minecraft:pig", McContent.entitySpec(java.util.Map.of("entity", "minecraft:pig", "src", "entity:minecraft:cow")));
-        assertEquals("minecraft:cow", McContent.entitySpec(java.util.Map.of("src", "entity:minecraft:cow")));
-        assertEquals("@self", McContent.entitySpec(java.util.Map.of()));
+        assertEquals("minecraft:pig", EntitySpecs.of(java.util.Map.of("entity", "minecraft:pig", "src", "entity:minecraft:cow")::get));
+        assertEquals("minecraft:cow", EntitySpecs.of(java.util.Map.of("src", "entity:minecraft:cow")::get));
+        assertEquals("@self", EntitySpecs.of(java.util.Map.<String, String>of()::get));
     }
 
     @Test
