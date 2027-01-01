@@ -374,7 +374,8 @@ public final class BoardClient {
 <li>The block needs a model, a name and a loot table, as every block. One texture for all sides is enough: the page covers the front.</li>
 <li>Each block is 64 CSS pixels wide and high, so the page on this wall has 192 by 128.</li>
 <li>A screen can be up to 16 blocks wide and high. Blocks that do not form a rectangle are screens of their own.</li>
-<li>A copy of the wall, made with <code>/clone</code> or a structure, is another screen. It starts with the votes of the first one, and breaking one of them leaves the other alone.</li>
+<li>A copy of the wall, made with <code>/clone</code> or a structure, is another screen. It starts with the votes of the first one, and breaking one of them leaves the other alone. When the structure is turned, the wall turns with it.</li>
+<li>The block already has the block state <code>facing</code>. To add states of your own, override <code>createBlockStateDefinition</code> and call <code>super</code> in it.</li>
 <li>Players who sneak reach the block behind the page, to break it.</li>
 </ul>
 

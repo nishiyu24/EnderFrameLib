@@ -5,9 +5,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
@@ -33,34 +35,11 @@ abstract class McBlockEntity extends BlockEntity {
         loadAdditional(in.read(WHOLE).orElseGet(CompoundTag::new), in.lookup());
     }
 
+    final void loadWithComponents(CompoundTag tag, HolderLookup.Provider registries) {
+        loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, tag));
+    }
+
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {}
 
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {}
-
-    /** チャンクが外れるだけで、ブロックは残っているか。 */
-    private boolean unloading;
-
-    @Override
-    public void onChunkUnloaded() {
-        unloading = true;
-        super.onChunkUnloaded();
-    }
-
-    @Override
-    public void clearRemoved() {
-        unloading = false;
-        super.clearRemoved();
-    }
-
-    /**
-     * 壊すとき（1.21.1 では {@code Block.onRemove} が呼ぶ）。{@code preRemoveSideEffects} は、{@code /fill} や {@code /setblock} が消すと
-     * 呼ばれないので、どう消しても通るここで見る。ブロックは、もう替わっている。
-     */
-    @Override
-    public void setRemoved() {
-        super.setRemoved();
-        if (level != null && !level.isClientSide() && !unloading && !level.getBlockState(worldPosition).is(getBlockState().getBlock())) onScreenBlockBreaking();
-    }
-
-    abstract void onScreenBlockBreaking();
 }

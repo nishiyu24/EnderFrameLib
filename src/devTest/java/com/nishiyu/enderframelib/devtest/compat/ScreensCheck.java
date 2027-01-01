@@ -21,10 +21,17 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
  * ワールドに置いた画面の描き直しと細かさの実機の確認（{@code -Dcompat.check=screens}。EF3-2）: 1 フレームの枚数・順番・小さく映るときの回数・寄ったときの
- * 細かさ。{@code sharpness} は、同じページを決まった距離から撮るだけ（{@code -Dcompat.set=worldSharpness=1x} と {@code 2x} の起動で撮り比べる）。
+ * 細かさと、回して置いた構造物の画面の向き（EF2-22）。{@code sharpness} は、同じページを決まった距離から撮るだけ（{@code -Dcompat.set=worldSharpness=1x} と {@code 2x} の起動で撮り比べる）。
  */
 final class ScreensCheck {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -41,6 +48,7 @@ final class ScreensCheck {
         alone();
         nearer();
         video();
+        turned();
         doing(() -> showHud(true));
     }
 
@@ -173,6 +181,32 @@ final class ScreensCheck {
         double rate = rates(2000).get("screens_video");
         say(rate > 18, "小さく映る動画も、減らさない（%.1f 回/秒）", rate);
         cleared();
+    }
+
+    /** 構造物を反転して・回して置いた画面が、正しい向きで、左右も逆にならずに映る（EF2-22）。元の画面は後ろに置く。 */
+    private static void turned() {
+        command("ef dev place -3 -60 -10 south 3 2 " + SWATCHES + " 96 64 screens_mirrored", "ef dev place 4 -60 -8 east 3 2 " + SWATCHES + " 96 64 screens_turned");
+        MinecraftServer server = MC.getSingleplayerServer();
+        server.submit(() -> {
+            copy(server.overworld(), new BlockPos(-3, -60, -10), new BlockPos(3, 2, 1), Mirror.LEFT_RIGHT, Rotation.NONE, new BlockPos(-3, -60, 12));
+            copy(server.overworld(), new BlockPos(4, -60, -10), new BlockPos(1, 2, 3), Mirror.NONE, Rotation.COUNTERCLOCKWISE_90, new BlockPos(2, -60, 12));
+        }).join();
+        say(shown(2), "反転した画面と、回した画面が映る");
+        shot("screens-turned");
+        int[][] colors = {{0, 192, 0}, RED, {0, 0, 192}}; // 下の段の、左から
+        for (int i = 0; i < 3; i++) {
+            seen("反転した画面の下の段、左から " + (i + 1) + " 番目の色", -0.5 - i, -59.5, 12, colors[i]);
+            seen("回した画面の下の段、左から " + (i + 1) + " 番目の色", 4.5 - i, -59.5, 12, colors[i]);
+        }
+        command("fill -3 -60 -10 4 -59 -8 air");
+        cleared();
+    }
+
+    private static void copy(ServerLevel level, BlockPos from, BlockPos size, Mirror mirror, Rotation rotation, BlockPos to) {
+        StructureTemplate template = new StructureTemplate();
+        template.fillFromWorld(level, from, size, false, null);
+        BlockPos at = template.getZeroPositionWithTransform(to, mirror, rotation);
+        template.placeInWorld(level, at, at, new StructurePlaceSettings().setMirror(mirror).setRotation(rotation), level.getRandom(), 2);
     }
 
     /** 決まった距離から撮る（{@code compat/sharpness-<細かさ>-<距離>.png}）。 */

@@ -13,11 +13,14 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,10 +38,11 @@ import java.util.Set;
  * （左下が master）。長方形にならないとき（L 字など）は、各ブロックが 1×1 の画面になる。
  * 構成するブロックが 1 つでも壊れると、その画面のセッションは捨てられ、残りのブロックは初期化される（何も映さない）。
  * ブロックを置いただけでは何も映らない。{@link #draw(Level, BlockPos...)} の命令を出すと、つながったブロックが画面になる。
- * 向き・サイズ・画面の中の場所は NBT とブロック更新パケットで同期される。</p>
+ * 向きはブロックの状態（{@code facing}）が持ち、サイズと画面の中の場所は NBT とブロック更新パケットで同期される。</p>
  *
  * <p>{@code /clone} や構造物でコピーした画面は、元とは別の画面になり、保存した値も別に持つ（{@link #setCustomSessionId} で ID を決めた画面だけは、
- * 元と同じページを映す）。画面の一部だけをコピーしたときは、コピーしたブロックがそれぞれ 1×1 の画面になる。</p>
+ * 元と同じページを映す）。画面の一部だけをコピーしたときは、コピーしたブロックがそれぞれ 1×1 の画面になる。構造物を回すか反転して置くと、画面も一緒に回る。
+ * 画面のブロックを 1 つだけ回すと（レンチなど）、画面はブロックごとに分かれる。</p>
  *
  * <p>使う側が書くのは、{@code BlockEntityType} の登録と、必要なら {@link #getSessionId()} /
  * {@link #onScreenFormed(int, int)} の上書きだけ。表示（{@code BlockSurfaceRenderer}）と入力
@@ -50,7 +54,8 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     /** 1 枚の画面の最大の幅・高さ（ブロック数）。これを超える長方形は 1×1 に分かれる。 */
     public static final int MAX_SIZE = 16;
 
-    private Direction facing = Direction.NORTH;
+    /** 前の形で保存した向き。ブロックの状態へ移したら null（{@link #settle}）。 */
+    private @Nullable Direction oldFacing;
     private BlockPos masterPos;
     private int width = 1;
     private int height = 1;
@@ -69,7 +74,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     /** {@link #savedState} のテンプレート（null なら分からない。この欄の無い版で保存したもの）。 */
     private String savedTemplate;
     private UIState liveState;
-    /** 動いているワールドへ読み込まれた後（コピー・構造物・データつきのアイテム）、画面がそろっているかをまだ確かめていない。 */
+    /** 読み込まれた後（コピー・構造物・チャンク）か、一部だけが回った後で、画面がそろっているかをまだ確かめていない。 */
     private boolean unchecked;
 
     public EnderScreenBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -95,9 +100,11 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         return masterPos != null ? masterPos : worldPosition;
     }
 
+    /** ブロックの状態の向き。前の形の保存では、状態は初めのままで、回して置いた構造物なら、回した分だけ違う。 */
     @Override
     public Direction getFacing() {
-        return facing;
+        Direction now = getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+        return oldFacing == null ? now : ScreenPart.turned(oldFacing, getBlockState().getBlock().defaultBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING), now);
     }
 
     @Override
@@ -250,16 +257,54 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     // 向きとマルチブロック
     // ------------------------------------------------------------------
 
-    /** 向きだけを変える（ネットワークは組み直さない）。続けて {@link #draw(Level, BlockPos...)} を呼ぶ。 */
+    /** このブロックの状態の向きを変える（隣とは組み直さない）。続けて {@link #draw(Level, BlockPos...)} を呼ぶ。 */
     public void setFacing(Direction facing) {
         if (facing == null || facing.getAxis().isVertical()) facing = Direction.NORTH;
-        this.facing = facing;
-        markChangedAndSync();
+        moveOldFacing();
+        turnBlock(facing, Block.UPDATE_ALL);
+    }
+
+    private void turnBlock(Direction facing, int flags) {
+        BlockState turned = getBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
+        if (level != null && !isRemoved()) level.setBlock(worldPosition, turned, flags);
+        else setBlockState(turned);
+    }
+
+    /** 前の形の向きを、ブロックの状態へ移す。向きは変わらない。 */
+    private void moveOldFacing() {
+        if (oldFacing == null) return;
+        Direction facing = getFacing();
+        oldFacing = null;
+        super.setBlockState(getBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing)); // 先にここを替えるので、次の行では、回ったことにならない
+        turnBlock(facing, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    }
+
+    /**
+     * ブロックの状態が変わった。画面の 1 つだけが回ったら（レンチなど）、同じ平面に無いので、すぐに 1×1 の画面にする。残りも、この tick の後に分かれる。
+     * 値は左下のブロックに残るので、向きをそろえて {@link #draw(Level, BlockPos...)} を呼べば、元の画面に戻る。
+     */
+    @Override
+    public void setBlockState(BlockState state) {
+        boolean turned = state.getValue(BlockStateProperties.HORIZONTAL_FACING) != getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+        List<EnderScreenBlockEntity> parts = turned && width * height > 1 && level instanceof ServerLevel ? parts() : List.of();
+        super.setBlockState(state);
+        if (turned) oldFacing = null; // 向きを決め直したので、前の形の向きはもう使わない
+        if (parts.isEmpty()) return;
+        masterPos = null;
+        width = 1;
+        height = 1;
+        unchecked = true;
+        later(() -> apply(worldPosition, 1, 1));
+        for (EnderScreenBlockEntity part : parts) {
+            if (part == this) continue;
+            part.unchecked = true;
+            part.checkLater();
+        }
     }
 
     /** 画面の平面の中で、このブロックに隣り合う 4 つの位置。 */
     public List<BlockPos> neighborsInPlane() {
-        Direction right = facing.getCounterClockWise();
+        Direction right = getFacing().getCounterClockWise();
         return List.of(worldPosition.relative(right), worldPosition.relative(right.getOpposite()),
                 worldPosition.above(), worldPosition.below());
     }
@@ -267,7 +312,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     /** この画面（master から右へ幅、上へ高さ）の全ブロックの位置。 */
     List<BlockPos> screenBlocks() {
         List<BlockPos> out = new ArrayList<>();
-        Direction right = facing.getCounterClockWise();
+        Direction right = getFacing().getCounterClockWise();
         BlockPos origin = getScreenMasterPos();
         for (int u = 0; u < width; u++) {
             for (int v = 0; v < height; v++) out.add(origin.relative(right, u).above(v));
@@ -276,11 +321,15 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     }
 
     /**
-     * 画面を構成するブロックの 1 つが壊れるときに呼ぶ（26 では、ブロックはもう替わっている）。この画面のセッションを捨て、残りのブロックを初期化する。
-     * 初期化したブロックは何も映さず、{@link #draw(Level, BlockPos...)} の命令が来るまで画面にならない。
+     * 画面を構成するブロックの 1 つが壊れたら、この画面のセッションを捨て、残りのブロックを初期化する。初期化したブロックは何も映さず、
+     * {@link #draw(Level, BlockPos...)} の命令が来るまで画面にならない。どう消しても通るここで見る（26 では、{@code /fill} などで消すと、ブロックの側は呼ばれない）。
+     * ブロックは、もう替わっている。
      */
-    void onScreenBlockBreaking() {
-        if (level == null || level.isClientSide) return;
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        LevelChunk chunk = level instanceof ServerLevel ? chunkNow(worldPosition) : null;
+        if (chunk == null || chunk.getBlockState(worldPosition).is(getBlockState().getBlock())) return; // チャンクが外れるだけで、ブロックは残っている
         for (EnderScreenBlockEntity part : discardScreen()) if (part != this) part.reset();
     }
 
@@ -295,32 +344,104 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     private List<EnderScreenBlockEntity> parts() {
         List<EnderScreenBlockEntity> out = new ArrayList<>();
         for (BlockPos pos : screenBlocks()) {
-            if (pos.equals(worldPosition)) out.add(this); // 26 では、壊れるときにはもうワールドから引けない
+            if (pos.equals(worldPosition)) out.add(this); // 壊れたときには、もうワールドから引けない
             else if (level.getBlockEntity(pos) instanceof EnderScreenBlockEntity be && isSameScreen(be)) out.add(be);
         }
         return out;
     }
 
     private boolean isSameScreen(EnderScreenBlockEntity other) {
-        return drawn && other.drawn && other.getType() == getType() && other.facing == facing && other.width == width && other.height == height
-                && other.getScreenMasterPos().equals(getScreenMasterPos());
+        return isLike(other) && other.getScreenMasterPos().equals(getScreenMasterPos());
+    }
+
+    private boolean isLike(EnderScreenBlockEntity other) {
+        return drawn && other.drawn && other.getType() == getType() && other.getFacing() == getFacing() && other.width == width && other.height == height;
+    }
+
+    /** 左右を反転して置かれた画面（構造物の {@code Mirror}）なら、そのブロックを、今の左の列から順に返す。違えば空。 */
+    private List<EnderScreenBlockEntity> mirroredParts() {
+        BlockPos origin = part().mirrored().master(worldPosition, getFacing());
+        List<EnderScreenBlockEntity> out = new ArrayList<>();
+        for (int column = 0; column < width; column++) {
+            for (int row = 0; row < height; row++) {
+                BlockPos pos = origin.relative(getFacing().getCounterClockWise(), column).above(row);
+                if (!(level.getBlockEntity(pos) instanceof EnderScreenBlockEntity be) || !isLike(be)
+                        || !be.part().equals(new ScreenPart(column, row, width, height).mirrored())) return List.of();
+                out.add(be);
+            }
+        }
+        return out;
+    }
+
+    private ScreenPart part() {
+        return ScreenPart.at(worldPosition, getScreenMasterPos(), getFacing(), width, height);
     }
 
     /**
-     * 動いているワールドへ、ほかの画面のデータが読み込まれた（コピー・構造物・データつきのアイテム）。全部のブロックが置かれてから確かめるので、この tick の
-     * 後に回す。そろっていれば、チャンクを読み込んだときと同じに映す。欠けていれば、あるブロックをそれぞれ 1×1 の画面にする。
+     * 読み込まれた画面を、映す前に整える。動いているワールドへ読み込まれたら（コピー・構造物・データつきのアイテム）、その tick の後に。チャンクと一緒に
+     * 読み込まれたら（ワールドの生成も）、初めてプレイヤーに送るときに。1 枚の画面は 1 度だけ整える。
+     *
+     * <p>前の形の向きは、ブロックの状態へ移す。左右を反転して置かれた画面は、ブロックの中身を左右で入れ替える。ブロックが欠けていれば、残りをそれぞれ 1×1 の
+     * 画面にする。</p>
+     *
+     * @return そのまま映せる画面か（1×1 に分けたときは、もう映してある）
      */
+    @ApiStatus.Internal
+    public final boolean settle() {
+        if (!unchecked || isRemoved() || !(level instanceof ServerLevel) || !isLoadedAround()) return false;
+        List<EnderScreenBlockEntity> parts = parts();
+        boolean whole = parts.size() == width * height;
+        List<EnderScreenBlockEntity> mirrored = whole ? List.of() : mirroredParts();
+        if (!mirrored.isEmpty()) {
+            parts = mirrored;
+            whole = true;
+        }
+        for (EnderScreenBlockEntity part : parts) part.moveOldFacing();
+        for (int i = 0; i < mirrored.size(); i++) { // 列ごとに、下から並んでいる
+            int column = i / height, opposite = width - 1 - column;
+            if (column < opposite) mirrored.get(i).swapWith(mirrored.get(opposite * height + i % height));
+        }
+        for (EnderScreenBlockEntity part : parts) part.unchecked = false;
+        if (!whole) for (EnderScreenBlockEntity part : parts) part.apply(part.worldPosition, 1, 1);
+        return whole && drawn;
+    }
+
+    /** {@code pos} のチャンク。読み込まれていなければ null（読み込ませない）。 */
+    private @Nullable LevelChunk chunkNow(BlockPos pos) {
+        return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+    }
+
+    /** この画面のブロックがありうる所が、全て読み込まれているか。 */
+    private boolean isLoadedAround() {
+        Direction right = getFacing().getCounterClockWise();
+        for (int side = -1; side <= 1; side++) {
+            if (chunkNow(worldPosition.relative(right, side * (width - 1))) == null) return false;
+        }
+        return true;
+    }
+
+    /** 保存する中身を、{@code other} と入れ替える（継承したクラスが保存する物も）。 */
+    private void swapWith(EnderScreenBlockEntity other) {
+        CompoundTag mine = saveWithoutMetadata(level.registryAccess()), others = other.saveWithoutMetadata(level.registryAccess());
+        for (EnderScreenBlockEntity part : List.of(this, other)) {
+            if (part.liveState != null) part.discardSession(); // 状態の ID は左下の場所で決まる
+            part.loadWithComponents(part == this ? others : mine, level.registryAccess());
+            part.markChangedAndSync();
+        }
+    }
+
+    /** 全部のブロックが置かれてから {@link #settle} で整え、チャンクを読み込んだときと同じに映す。 */
     private void checkLater() {
+        later(() -> {
+            if (settle() && level.getBlockEntity(getScreenMasterPos()) instanceof EnderScreenBlockEntity master) EnderFrameAPI.get().surfaceLoaded(master);
+        });
+    }
+
+    /** この tick の後に、画面がまだ確かめられていなければ動かす。 */
+    private void later(Runnable run) {
         MinecraftServer server = level.getServer();
-        if (unchecked || server == null) return;
-        unchecked = true;
-        server.tell(new TickTask(server.getTickCount(), () -> {
-            if (!unchecked || isRemoved()) return;
-            List<EnderScreenBlockEntity> parts = parts();
-            for (EnderScreenBlockEntity part : parts) part.unchecked = false; // 1 枚の画面は 1 度だけ確かめる
-            if (!drawn) return;
-            if (parts.size() == width * height) EnderFrameAPI.get().surfaceLoaded(parts.get(0)); // 初めは左下
-            else for (EnderScreenBlockEntity part : parts) part.apply(part.worldPosition, 1, 1);
+        if (server != null) server.tell(new TickTask(server.getTickCount(), () -> {
+            if (unchecked && !isRemoved()) run.run();
         }));
     }
 
@@ -344,7 +465,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         if (!level.hasChunkAt(pos)) return null;
         if (!(level.getBlockState(pos).getBlock() instanceof EnderScreenBlock)) return null;
         if (!(level.getBlockEntity(pos) instanceof EnderScreenBlockEntity be)) return null;
-        if (like != null && (be.getType() != like.getType() || be.facing != like.facing)) return null;
+        if (like != null && (be.getType() != like.getType() || be.getFacing() != like.getFacing())) return null;
         return be;
     }
 
@@ -370,7 +491,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     /** 欠けのない長方形なら 1 枚の画面に、そうでなければ各ブロックを 1×1 にする。 */
     private static void form(List<EnderScreenBlockEntity> members) {
         EnderScreenBlockEntity first = members.get(0);
-        Direction right = first.facing.getCounterClockWise();
+        Direction right = first.getFacing().getCounterClockWise();
         int minU = Integer.MAX_VALUE, maxU = Integer.MIN_VALUE, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
         for (EnderScreenBlockEntity m : members) {
             int u = m.worldPosition.getX() * right.getStepX() + m.worldPosition.getZ() * right.getStepZ();
@@ -466,8 +587,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.putString("Facing", facing.getName());
-        ScreenPart.at(worldPosition, getScreenMasterPos(), facing, width, height).save(tag);
+        part().save(tag, oldFacing);
         tag.putBoolean("Drawn", drawn);
         if (customSessionId != null && !customSessionId.isEmpty()) tag.putString("CustomSession", customSessionId);
         if (customTemplateId != null && !customTemplateId.isEmpty()) tag.putString("CustomTemplate", customTemplateId);
@@ -491,11 +611,10 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        Direction d = Direction.byName(tag.getString("Facing"));
-        facing = d != null && !d.getAxis().isVertical() ? d : Direction.NORTH;
+        oldFacing = ScreenPart.loadOldFacing(tag);
         drawn = tag.getBoolean("Drawn");
-        ScreenPart part = drawn ? ScreenPart.load(tag, worldPosition, facing) : ScreenPart.ALONE;
-        masterPos = part.master(worldPosition, facing);
+        ScreenPart part = drawn ? ScreenPart.load(tag, worldPosition, getFacing()) : ScreenPart.ALONE;
+        masterPos = part.master(worldPosition, getFacing());
         width = part.width();
         height = part.height();
         customSessionId = tag.contains("CustomSession") ? tag.getString("CustomSession") : null;
@@ -505,6 +624,7 @@ public class EnderScreenBlockEntity extends BlockEntity implements WebScreenBloc
         uiHeight = tag.getInt("UiH");
         savedState = tag.contains("State", 10) ? tag.getCompound("State") : null;
         savedTemplate = tag.contains("StateTemplate") ? tag.getString("StateTemplate") : null;
+        unchecked = true;
         if (level != null && !level.isClientSide) checkLater();
     }
 

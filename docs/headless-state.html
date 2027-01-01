@@ -144,8 +144,11 @@ the state's values are forgotten, viewers drop their session) and the remaining 
 <p>A screen that is copied together with its data (<code>/clone</code>, a structure, an item with the data of the block) is shown right away as a
 screen of its own. It starts with the saved values of the original, and from then on neither changes the other. When only a part of a screen is
 copied, each copied block becomes a screen of one block. Screens with an id from <code>setCustomSessionId</code> are the exception: the copy
-shows the same page, which is closed when the last screen with it is gone. A structure that is placed turned or mirrored does not turn its
-screens yet: every block then is a screen of its own, in the old direction.</p>
+shows the same page, which is closed when the last screen with it is gone.</p>
+<p>The direction of a screen is the block state <code>facing</code>, so a structure that is placed turned or mirrored turns its screens, and the page
+still reads from left to right. When one block of a larger screen is turned alone, for example with a wrench, every block becomes a screen of its
+own; turn it back and call <code>draw</code> to join them. A model for the variant <code>""</code> fits all directions. If your block
+has states of its own, call <code>super.createBlockStateDefinition(builder)</code> when you add them, and do not add <code>facing</code> again.</p>
 <p>Players who track the chunk see the screen; there is no &quot;open&quot; call. <code>state.set(...)</code> sends only the changed keys, and a
 click on the surface reaches <code>onAction</code> like it does in a screen. The layout resolution is <code>getPixelsPerBlock()</code> (64) times
 the screen size in blocks. On an in-world surface, both the attack (left) and use (right) buttons produce <code>click</code>, whatever

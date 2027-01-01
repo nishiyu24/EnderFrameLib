@@ -14,7 +14,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -40,7 +39,7 @@ public class CopiedScreenGameTest {
 
     @GameTest(template = "empty_floor", batch = "copied_structure", timeoutTicks = 100)
     public static void aScreenInAStructureIsAScreenOfItsOwn(GameTestHelper helper) {
-        eachHasItsOwnValues(helper, (h, from, to) -> structure(h, from.west(), to.west(), Rotation.NONE));
+        eachHasItsOwnValues(helper, (h, from, to) -> structure(h, from.west(), to.west()));
     }
 
     private static void eachHasItsOwnValues(GameTestHelper helper, Copy copy) {
@@ -127,11 +126,11 @@ public class CopiedScreenGameTest {
                 });
     }
 
-    /** 画面の一部だけのコピーと、回して置いた構造物は、ブロックごとに 1 枚の画面になる。元には触らない。 */
+    /** 画面の一部だけのコピーは、ブロックごとに 1 枚の画面になる。元には触らない。 */
     @GameTest(template = "empty_floor", batch = "copied_part", timeoutTicks = 100)
     public static void aPartOfAScreenStandsAlone(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos from = helper.absolutePos(FROM), to = helper.absolutePos(TO), above = to.above(2);
+        BlockPos from = helper.absolutePos(FROM), to = helper.absolutePos(TO);
         EnderScreenBlockEntity original = TestScreens.place(level, from, Direction.NORTH, 2, 1);
         original.setCustomTemplateId(TEMPLATE);
         original.screenState().set("votes", 3);
@@ -139,15 +138,12 @@ public class CopiedScreenGameTest {
                 .thenExecute(() -> {
                     clone(helper, from, from, to);                              // 左下だけ
                     clone(helper, from.west(), from.west(), to.west(2));        // 左下でない方だけ
-                    structure(helper, from.west(), above, Rotation.CLOCKWISE_90);
                 })
                 .thenIdle(2)
                 .thenExecute(() -> {
                     helper.assertTrue(votes(screen(helper, to, to, 1, 1)) == 3, "the values of the copied part are gone");
                     screen(helper, to.west(2), to.west(2), 1, 1);
-                    List<BlockPos> turned = List.of(above, above.south());
-                    for (BlockPos pos : turned) screen(helper, pos, pos, 1, 1);
-                    for (BlockPos pos : List.of(to, to.west(2), above, above.south())) level.removeBlock(pos, false);
+                    for (BlockPos pos : List.of(to, to.west(2))) level.removeBlock(pos, false);
                     screen(helper, from, from, 2, 1);
                     helper.assertTrue(votes(original) == 3, "breaking the copies changed the original: " + votes(original));
                     finish(helper, from, to);
@@ -177,10 +173,34 @@ public class CopiedScreenGameTest {
                 });
     }
 
+    /** チャンクが外れただけでは、壊れたことにしない。読み直せば、画面も値もそのままある。 */
+    @GameTest(template = "empty_floor", batch = "copied_unloaded", timeoutTicks = 400)
+    public static void aScreenIsNotBrokenWhenItsChunkIsUnloaded(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int x = (helper.absolutePos(FROM).getX() >> 4) + 64, z = helper.absolutePos(FROM).getZ() >> 4;
+        BlockPos far = new BlockPos((x << 4) + 8, -50, (z << 4) + 8);
+        level.setChunkForced(x, z, true);
+        level.getChunk(x, z);
+        EnderScreenBlockEntity screen = TestScreens.place(level, far, Direction.NORTH, 2, 1);
+        screen.setCustomTemplateId(TEMPLATE);
+        screen.screenState().set("votes", 3);
+        level.setChunkForced(x, z, false);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(screen.isRemoved() && level.getChunkSource().getChunkNow(x, z) == null, "the chunk is still loaded");
+            level.getChunk(x, z);
+            screen(helper, far.west(), far, 2, 1);
+            EnderScreenBlockEntity again = screen(helper, far, far, 2, 1);
+            helper.assertTrue(again != screen && votes(again) == 3, "the values are gone: " + votes(again));
+            level.removeBlock(far, false);
+            level.removeBlock(far.west(), false);
+            helper.assertTrue(EnderFrameServerState.isEmpty(), "left over: " + EnderFrameServerState.describeState());
+        });
+    }
+
     // ------------------------------------------------------------------ ツール
 
     /** {@code pos} のブロックが、{@code master} を左下とする {@code width}×{@code height} の映している画面の一部であること。 */
-    private static EnderScreenBlockEntity screen(GameTestHelper helper, BlockPos pos, BlockPos master, int width, int height) {
+    static EnderScreenBlockEntity screen(GameTestHelper helper, BlockPos pos, BlockPos master, int width, int height) {
         EnderScreenBlockEntity be = (EnderScreenBlockEntity) helper.getLevel().getBlockEntity(pos);
         String is = be == null ? "nothing" : be.getScreenWidth() + "x" + be.getScreenHeight() + " at " + be.getScreenMasterPos() + (be.isActive() ? "" : ", not drawn");
         helper.assertTrue(be != null && be.isActive() && be.getScreenWidth() == width && be.getScreenHeight() == height && be.getScreenMasterPos().equals(master)
@@ -188,22 +208,22 @@ public class CopiedScreenGameTest {
         return be;
     }
 
-    private static int votes(EnderScreenBlockEntity screen) { return screen.screenState().getInt("votes", 0); }
+    static int votes(EnderScreenBlockEntity screen) { return screen.screenState().getInt("votes", 0); }
 
     private static void clone(GameTestHelper helper, BlockPos begin, BlockPos end, BlockPos to) {
         run(helper, "clone " + text(begin) + " " + text(end) + " " + text(to));
     }
 
-    /** 構造物のブロックと同じに、{@code from} から東へ 2 つのブロックを保存し、{@code to} へ回して置く。 */
-    private static void structure(GameTestHelper helper, BlockPos from, BlockPos to, Rotation rotation) {
+    /** 構造物のブロックと同じに、{@code from} から東へ 2 つのブロックを保存し、{@code to} へ置く。 */
+    private static void structure(GameTestHelper helper, BlockPos from, BlockPos to) {
         StructureTemplate template = new StructureTemplate();
         template.fillFromWorld(helper.getLevel(), from, new BlockPos(2, 1, 1), false, null);
-        template.placeInWorld(helper.getLevel(), to, to, new StructurePlaceSettings().setRotation(rotation), helper.getLevel().getRandom(), 2);
+        template.placeInWorld(helper.getLevel(), to, to, new StructurePlaceSettings(), helper.getLevel().getRandom(), 2);
     }
 
-    private static String text(BlockPos pos) { return pos.getX() + " " + pos.getY() + " " + pos.getZ(); }
+    static String text(BlockPos pos) { return pos.getX() + " " + pos.getY() + " " + pos.getZ(); }
 
-    private static void run(GameTestHelper helper, String command) {
+    static void run(GameTestHelper helper, String command) {
         MinecraftServer server = helper.getLevel().getServer();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
     }

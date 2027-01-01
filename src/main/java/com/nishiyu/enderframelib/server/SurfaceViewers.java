@@ -13,6 +13,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * テンプレートで動くワールド内の面（{@link WebScreenBlockEntity#getTemplateId()} を返すブロックエンティティ）の閲覧者管理。
  * 画面を「開く」操作は無いので、そのチャンクを追跡しているプレイヤーを閲覧者にする。
@@ -44,7 +46,8 @@ final class SurfaceViewers {
 
     /** チャンクがプレイヤーに送られた。中の面を見せる。 */
     static void onChunkSent(ServerPlayer player, LevelChunk chunk) {
-        for (BlockEntity be : chunk.getBlockEntities().values()) {
+        for (BlockEntity be : List.copyOf(chunk.getBlockEntities().values())) { // 整えると、ブロックの状態が変わることがある
+            if (be instanceof EnderScreenBlockEntity screen) screen.settle();
             PlacedScreens.refresh(be);
             makePage(be);
             showTo(player, be);

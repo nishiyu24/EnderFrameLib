@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.jetbrains.annotations.Nullable;
 
 /** ブロックに貼った画面を置く・ページを映す・片付ける。コマンド（{@link ScreenCommands}）、制御棒、KubeJS の連携が使う（EF12-2 で分けた）。 */
@@ -20,13 +21,13 @@ public final class BlockScreens {
 
     /** {@code origin} を左下にして、{@code block} を {@code width}×{@code height} 個並べた画面を置いて結び、その画面（master）を返す。ページはまだ映さない。 */
     public static @Nullable EnderScreenBlockEntity place(ServerLevel level, Block block, BlockPos origin, Direction facing, int width, int height) {
-        BlockState state = block.defaultBlockState();
+        BlockState state = block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
         Direction right = facing.getCounterClockWise();
         for (int dy = 0; dy < height; dy++) {
             for (int dx = 0; dx < width; dx++) {
                 BlockPos p = origin.relative(right, dx).above(dy);
                 level.setBlock(p, state, 3);
-                if (level.getBlockEntity(p) instanceof EnderScreenBlockEntity be) be.setFacing(facing);
+                if (level.getBlockEntity(p) instanceof EnderScreenBlockEntity be) be.setFacing(facing); // 前の形のブロックが、もうそこにあるとき
             }
         }
         EnderScreenBlockEntity.draw(level, origin);
